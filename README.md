@@ -24,7 +24,7 @@ Mantén abajo para agacharte o bajar de una plataforma. Combina arriba con el de
 
 - En `src/catalog.ts`, cada fila de campaña tiene nombre, secuencia de enemigos y alturas. Cada símbolo corresponde a 160 píxeles desde x=260. Un punto deja espacio libre y las mayúsculas crean veteranos. Sigue el orden de `kinds` para los índices de IA. La altura 0 omite la plataforma y 1–4 suben en pasos de 30 píxeles.
 - En el mismo índice añade el vehículo, la fila de `events` con los tramos de garaje, emboscada, secreto y rescate, y la de `supplies` con cajas, botiquines y armas separados por barras verticales. Añade la panorámica en public/stageN.webp, con N desde cero. El mapa agrupa de tres en tres. Ampliar la región requiere adaptar también el SVG y el final en main.tsx.
-- `src/ai.ts` contiene las estadísticas y la preparación, desplazamiento y ataque de cada tipo. En public/moves.png hay seis poses consecutivas por tipo en orden de lectura, con los jefes al final. Las celdas son de 128 × 128, ocho por fila, con el apoyo a 124 px. Los índices globales de render.ts comienzan en 0 para atlas, 56 para moves, 192 para actions y 208 para decor. Actualiza esos desplazamientos al ampliar un atlas.
+- `src/ai.ts` contiene las estadísticas y la preparación, desplazamiento y ataque de cada tipo. En public/moves.png hay seis poses consecutivas por tipo en orden de lectura, con los jefes al final. Las celdas son de 128 × 128, ocho por fila, con el apoyo a 124 px. Los índices globales de render.ts comienzan en 0 para atlas, 56 para moves, 192 para actions, 208 para decor, 224 para motion y 240 para aim. Actualiza esos desplazamientos al ampliar un atlas.
 - Añade las armas en guns y specs. La fila define intervalo en pasos, daño, velocidad, carga y número de proyectiles. Ajusta la textura y anclaje en render.ts, el reparto en game.ts y los comportamientos nuevos en combat.ts. Los personajes comparten physics.ts. Las nuevas apariencias requieren ampliar los índices de poses y el selector.
 - La simulación se ejecuta a 60 pasos por segundo. La zona lógica mide 480 × 270. PixiJS ajusta el lienzo hasta 1920 × 1080 según la pantalla, con un máximo de 960 × 540 en bajo consumo. Los efectos y ambiente se sintetizan en audio.ts.
 
@@ -37,3 +37,10 @@ Con Chromium de Playwright instalado y preview activo, ejecuta `npm run smoke` e
 ## Publicación
 
 El flujo .github/workflows/pages.yml compila y publica dist a partir de master. En el repositorio de destino selecciona GitHub Actions en Settings → Pages y configura el dominio operacionbellota.alon.one. El CNAME del DNS debe apuntar al host de Pages de la cuenta que publique. Comprueba el certificado antes de activar HTTPS obligatorio. El proyecto espera servirse desde la raíz del dominio. El archivo public/CNAME se copia en dist. El flujo no modifica el DNS.
+
+
+## Revisión de animaciones
+
+En `src/animation.ts` cada fila de enemigos corresponde a seis pares de tamaño y desplazamiento horizontal. La dirección del personaje invierte el desplazamiento. Ajusta cada pose según el cuerpo, sin incluir el largo del arma o el fogonazo en el cálculo de la altura. La carrera avanza con la distancia recorrida y el salto usa la velocidad vertical. El punto de agarre también sirve de origen para los disparos inclinados.
+
+Con el servidor de desarrollo abierto y Playwright instalado, ejecuta `node review.mjs` en otra terminal. Si Vite usa otro puerto, establece `DEV_URL` con su URL. El script reúne los fotogramas de PixiJS en ocho láminas `/tmp/review-*.png`. La marca azul señala el punto de apoyo. Las láminas guns y heavy muestran las seis armas en ambas direcciones. Las de stride y jump permiten comprobar la unión del torso con las piernas y las fases del salto normalizado a una altura común.

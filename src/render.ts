@@ -8,6 +8,13 @@ import {
   Text,
 } from "pixi.js";
 import { bosses, guns, vehicles, specs } from "./catalog";
+import {
+  legsFrame,
+  enemyPose,
+  heroPose,
+  vehiclePose,
+  gripFor,
+} from "./animation";
 import type { Game } from "./game";
 export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
   const app = new Application();
@@ -29,16 +36,18 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
     antialias: false,
     roundPixels: true,
   });
-  const [sheet, bg, moves, actions, decor] = await Promise.all(
+  const [sheet, bg, moves, actions, decor, motion, aim] = await Promise.all(
     [
       "atlas.png",
       "stage" + g.index + ".webp",
       "moves.png",
       "actions.png",
       "decor.png",
+      "motion.png",
+      "aim.png",
     ].map((url) => Assets.load<Texture>(url)),
   );
-  const frames = [sheet, moves, actions, decor].flatMap((tex) => {
+  const frames = [sheet, moves, actions, decor, motion, aim].flatMap((tex) => {
     tex.source.scaleMode = "nearest";
     return Array.from(
       { length: (tex.height / 128) * 8 },
@@ -54,6 +63,19 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
         }),
     );
   });
+  // El mismo paso o salto se mantiene al cambiar de dirección de tiro.
+  function slice(frame: number, top: number, bottom: number) {
+    const { source, frame: box } = frames[frame];
+    frames.push(
+      new Texture({
+        source,
+        frame: new Rectangle(box.x, box.y + top, 128, bottom - top),
+      }),
+    );
+    return frames.length - 1;
+  }
+  const legs = Array.from({ length: 16 }, (_, i) => slice(224 + i, 74, 124));
+  const torsos = Array.from({ length: 8 }, (_, i) => slice(248 + i, 0, 78));
   // Texturas compartidas por todos los proyectiles y destellos de la partida.
   function effect(shape: Graphics) {
     const texture = app.renderer.generateTexture({
@@ -221,41 +243,27 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
       for (const e of g.enemies) {
         const x = e.x - c;
         if (x < -70 || x > 550) continue;
-        const warn = e.state === "warn",
-          attack = e.state === "attack";
-        const frame = e.dead
-          ? 5
-          : e.hit > 0
-            ? 4
-            : warn
-              ? 2
-              : attack
-                ? 3
-                : e.state === "idle"
-                  ? 0
-                  : Math.floor(e.time / 12) % 2;
-        const w =
-          (e.boss ? Math.min(1, e.time / 34) : 1) *
-          (e.boss ? 98 : e.k === 13 ? 26 : e.elite ? 56 : 44) *
-          (e.dead ? e.dead / 22 : 1);
+        const pose = enemyPose(e);
         draw(
-          56 + (e.k >= 16 ? e.k - 2 : e.k) * 6 + frame,
-          x,
-          e.y,
-          w,
-          w + 2 * Math.sin(t * 0.2),
+          pose.frame,
+          pose.x - c,
+          pose.y,
+          pose.size,
+          pose.size,
           e.dir,
-          e.hit > 0
+          e.hit > 0 && !e.dead
             ? 0xff6655
             : e.phase
               ? 0xffb2a1
               : e.elite
                 ? 0xffb688
                 : 0xffffff,
-          e.dead ? e.dead * 0.24 : 0,
+          0,
+          pose.alpha,
         );
-        if (e.turn > 0) label("FASE 2", x, 52, 9);
-        else if (warn) label("!", x, e.y - w - 6, 13, 0xff5322);
+        if (!e.dead && e.turn > 0) label("FASE 2", x, 52, 9);
+        else if (pose.warning)
+          label("!", x, pose.y - pose.size - 6, 13, 0xff5322);
         if (e.boss) {
           label(bosses[e.k - 16], 240, 243);
           draw(-2, 240, 257, 200 * Math.max(0, e.hp / e.max), 6, 1, 0xff4132);
@@ -303,77 +311,99 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
         draw(tracer, x, s.y, length - 4, height - 2, 1, core, angle, 1, 0.5);
       }
       for (const p of g.players) {
-        const x = p.x - c,
-          y = p.y,
-          base = p.id * 4;
-        const alt = 192 + p.id * 8;
-        const a =
-          p.lives <= 0
-            ? alt + 3
-            : p.shield > 78
-              ? 10 + base
-              : p.mount > 0
-                ? alt + (p.ride >= 0 ? 5 : 6)
-                : p.duck
-                  ? 9 + base
-                  : p.gd > 24
-                    ? alt + 2
-                    : p.swap > 4
-                      ? alt + 7
-                      : p.land > 0
-                        ? alt + 1
-                        : p.angle < -1.5 && p.cd > 0 && !p.dy && !p.moving
-                          ? alt + 4
-                          : p.dy > 0
-                            ? alt
-                            : p.dy < 0
-                              ? 8 + base
-                              : p.moving
-                                ? base + (Math.floor(t / 6) % 4)
-                                : base + 3;
-        if (p.ride >= 0) draw(40 + p.ride, x, y, 82, 82, p.d);
-        if (p.ride < 0 || p.mount > 0) {
-          // Las poses bajas llenan su celda del atlas igual que las de pie.
-          const size = a === 9 + base ? 30 : a === alt + 1 ? 34 : 46;
+        const vehicle = vehiclePose(p);
+        if (vehicle.visible && p.lives > 0)
           draw(
-            a,
-            x,
-            y - (p.mount > 0 ? Math.sin((p.mount / 18) * Math.PI) * 46 : 0),
-            size,
-            size + (size === 46 ? Math.sin(t / 9) : 0),
+            vehicle.frame,
+            vehicle.x - c,
+            vehicle.y,
+            82,
+            82,
             p.d,
             0xffffff,
             0,
-            p.shield > 0 && t % 6 < 3 ? 0.55 : 1,
+            vehicle.alpha,
           );
-          if (p.lives > 0 && p.mount <= 0 && a !== alt + 7 && a !== alt + 4) {
-            const w = [18, 34, 25, 36, 39, 36][p.gun];
-            const angle = p.d * (p.angle - (p.swap > 0 ? 0.6 : 0));
-            if (p.cd > 0 && p.cd >= specs[p.gun][0] - 2)
-              draw(
-                flash,
-                x + p.d * (w + 5) * Math.cos(angle),
-                y - (p.duck ? 12 : 22) + Math.sin(angle) * p.d * (w + 5),
-                16,
-                11,
-                p.d,
-                0xffffff,
-                angle,
-                1,
-                0.5,
-              );
-            draw(
-              p.gd > 24 ? 47 : 48 + p.gun,
-              x + p.d * (w * 0.42 + (p.cd > 8 ? 0 : 3)) * Math.cos(angle),
-              y - (p.duck ? 8 : 17) + Math.sin(angle) * p.d * 13,
-              w,
-              w,
-              p.d,
-              0xffffff,
-              angle,
-            );
-          }
-        }
+        if (p.ride >= 0 && p.mount <= 0 && p.lives > 0) continue;
+        const pose = heroPose(p, t);
+        const alpha = p.shield > 0 && t % 6 < 3 && p.lives > 0 ? 0.6 : 1;
+        if (pose.frame >= 248 && (p.dy || p.moving)) {
+          const step = legsFrame(p) - 224;
+          const waist = p.y - 18;
+          const legHeight = p.dy ? [16, 14, 16, 18][step % 4] : 18;
+          draw(
+            legs[step],
+            p.x - c + (p.id ? -2 : 0) * p.d,
+            waist,
+            46,
+            legHeight,
+            p.d,
+            0xffffff,
+            0,
+            alpha,
+            0,
+          );
+          draw(
+            torsos[pose.frame - 248],
+            p.x - c,
+            waist + 1,
+            46,
+            28,
+            p.d,
+            0xffffff,
+            0,
+            alpha,
+            1,
+          );
+        } else
+          draw(
+            pose.frame,
+            pose.x - c,
+            pose.y,
+            pose.size,
+            pose.size,
+            p.d,
+            0xffffff,
+            0,
+            alpha,
+          );
+        if (!pose.weapon) continue;
+        const w = [18, 34, 25, 36, 39, 36][p.gun];
+        const hand = gripFor(p);
+        const age = specs[p.gun][0] - p.cd;
+        const recoil = Math.max(0, 3 - Math.max(0, age));
+        const angle = p.d * (p.angle - Math.max(0, p.swap) * 0.045);
+        const cos = Math.cos(angle) * p.d,
+          sin = Math.sin(angle) * p.d;
+        const grip = w * 0.25 - recoil;
+        const centerX = p.x - c + p.d * hand.x + cos * grip;
+        const centerY = p.y - hand.y + sin * grip;
+        const barrel = w * 0.46;
+        if (p.cd > 0 && age >= 0 && age < 3)
+          draw(
+            flash,
+            centerX + cos * (barrel + 5),
+            centerY + sin * (barrel + 5),
+            16,
+            11,
+            p.d,
+            0xffffff,
+            angle,
+            alpha,
+            0.5,
+          );
+        draw(
+          48 + p.gun,
+          centerX,
+          centerY,
+          w,
+          w,
+          p.d,
+          0xffffff,
+          angle,
+          alpha,
+          [0.68, 0.85, 0.77, 0.82, 0.87, 0.85][p.gun],
+        );
       }
       if (!low)
         for (let j = 0; j < 4; j++)

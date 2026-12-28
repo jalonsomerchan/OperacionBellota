@@ -236,8 +236,25 @@ label,
 .h1 {
   background-position: 100% 0;
 }
-.end .portrait {
+.end .victory {
   background-position-y: 16.667%;
+  animation: cheer 0.75s ease-out 2;
+}
+.end .defeat {
+  background: url(/actions.png) 42.857% 0 / 800% 200%;
+}
+.end .defeat.h1 {
+  background-position-y: 100%;
+}
+@keyframes cheer {
+  40% {
+    transform: translateY(-1.1cqw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .end .victory {
+    animation: none;
+  }
 }
 .mapgrid > svg {
   width: 26cqw;

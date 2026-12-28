@@ -47,9 +47,22 @@ export function think(
   const a = t % period;
   if (a < period - 24 && (a >= 30 || t < period)) e.dir = Math.sign(dx) || 1;
   const d = e.dir;
-  if (e.air) e.y = 120 + Math.sin(t / 30) * 25;
+  // Limitar la velocidad al retomar una trayectoria después de un cambio de fase.
+  const approach = (goal: number, step: number) =>
+    e.y + Math.max(-step, Math.min(step, goal - e.y));
+  const hover = 120 + Math.sin(t / 30) * 25;
+  const dive = k === 12 ? 30 : k === 18 ? 46 : 0;
+  if (e.air) {
+    const blend = t >= period && a < dive ? Math.sin((a / dive) * Math.PI) : 0;
+    e.y = approach(hover + (210 - hover) * blend, dive ? 10 : 2);
+  }
   const charge = [4, 5, 7, 9, 10, 12, 17, 21, 23].includes(k);
   const leap = [5, 11, 13, 20, 23].includes(k);
+  if (leap) {
+    const span = Math.min(period - 29, 42);
+    const u = Math.min(1, Math.max(0, (a - 5) / span));
+    e.y = approach(212 - 70 * Math.sin(u * Math.PI), 6.2);
+  }
   if (a >= period - 24) return "warn";
   if (boss && t >= period) {
     // Ataques secundarios que dejan libre parte de la arena.
@@ -62,7 +75,6 @@ export function think(
         break;
       case 18:
         if (a < 46) {
-          e.y = 120 + Math.sin((a / 46) * Math.PI) * 80;
           e.x += d * 2;
         }
         break;
@@ -91,12 +103,8 @@ export function think(
   }
   if (a < 30 && t >= period && charge) {
     e.x += d * (k === 10 ? 4 : 2.5 + e.phase);
-    if (k === 12) e.y = 120 + Math.sin((a / 30) * Math.PI) * 90;
   } else if (Math.abs(dx) > (charge ? 52 : 155))
     e.x += d * (k === 13 ? 1.55 : 0.43 + (k % 4) * 0.19);
-  if (leap)
-    e.y =
-      212 - Math.max(0, Math.sin(((a - 5) / 42) * Math.PI)) * (a < 48 ? 70 : 0);
   if (
     (a === 0 || ((k === 1 || k === 16) && [8, 16, 24].includes(a))) &&
     (!charge || boss)
@@ -111,7 +119,7 @@ export function think(
       else fire(Math.cos(b) * speed, Math.sin(b) * speed, 0);
     }
   }
-  return a < 26 && t >= period
+  return a < (dive || (charge ? 30 : 26)) && t >= period
     ? "attack"
     : Math.abs(dx) < (charge ? 52 : 155) && !leap
       ? "idle"

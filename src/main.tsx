@@ -522,7 +522,9 @@ export function App() {
                     ? "¡Extremadura libre!"
                     : game.result}
                 </h2>
-                <div className={"portrait h" + id} />
+                <div
+                  className={"portrait h" + id + (win ? " victory" : " defeat")}
+                />
                 <p>
                   {game.score} PTS · {Math.floor(game.tick / 60)} s
                 </p>

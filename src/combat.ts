@@ -1,3 +1,4 @@
+import { gripFor } from "./animation";
 import { specs } from "./catalog";
 import type { Player } from "./physics";
 import type { Game } from "./game";
@@ -17,11 +18,12 @@ export function attack(
   if (fire && p.cd <= 0) {
     p.cd = delay;
     world.sound(0);
+    const hand = p.ride < 0 && p.angle !== 0 ? gripFor(p) : null;
     for (let j = 0; j < count; j++) {
       let b = p.angle + (j - (count - 1) / 2) * 0.105;
       world.shoot(
-        p.x,
-        y,
+        hand ? p.x + p.d * hand.x : p.x,
+        hand ? p.y - hand.y : y,
         p.d * speed * Math.cos(b),
         speed * Math.sin(b),
         damage,

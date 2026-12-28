@@ -167,6 +167,7 @@ export class Game {
   hurt(p: Player) {
     if (p.shield > 0 || p.lives <= 0) return;
     p.shield = 85;
+    p.hurt = 7;
     this.sound(2);
     this.shake = 9;
     if (--p.hp <= 0 && --p.lives > 0) {
@@ -174,6 +175,8 @@ export class Game {
       p.x = Math.max(this.cam + 30, this.save);
       p.y = 150;
       p.shield = 130;
+      p.hurt = 0;
+      p.dy = 0;
       p.gren = 5;
     }
   }
@@ -190,6 +193,7 @@ export class Game {
         } else p.x = o.x + (p.x <= o.x ? -24 : 24);
       }
     if (p.ride >= 0 && p.x > this.rideEnd) {
+      p.previousRide = p.ride;
       p.ride = -1;
       p.mount = 18;
       this.say("¡A PIE!");
@@ -225,6 +229,7 @@ export class Game {
         }
         if (k >= 24 && k < 28) {
           for (const ally of this.players) {
+            if (ally.lives <= 0) continue;
             ally.ride = k - 24;
             ally.mount = 18;
           }
@@ -301,8 +306,9 @@ export class Game {
         (vx, vy, g) =>
           this.shoot(e.x, e.y - (e.boss ? 45 : 20), vx, vy, 1, true, g),
       );
-      Object.assign(e, { state });
-      if (e.elite && e.x > end - 340) e.x = Math.max(end - 150, e.x);
+      e.state = state;
+      if (!this.survival && e.elite && e.x > end - 340)
+        e.x = Math.max(end - 150, e.x);
       if (e.boss || this.survival)
         e.x = clamp(e.x, this.cam + 18, this.cam + 462);
       if (e.boss && !this.survival) e.x = Math.max(end - 365, e.x);

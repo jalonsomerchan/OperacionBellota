@@ -21,6 +21,9 @@ export function player(id: number) {
     jumping: false,
     angle: 0,
     mount: 0,
+    previousRide: -1,
+    stride: 0,
+    hurt: 0,
     land: 0,
     swap: 0,
   };
@@ -35,6 +38,7 @@ export function integrate(
   const [left, right, up, down, jump] = inputs;
   const dx = Number(!!right) - Number(!!left);
   p.shield--;
+  p.hurt--;
   p.cd--;
   p.gd--;
   p.land--;
@@ -43,6 +47,7 @@ export function integrate(
   p.moving = !!dx;
   p.duck = !!down && !p.dy && p.ride < 0;
   if (dx) p.d = dx;
+  const initialX = p.x;
   p.x = clamp(
     p.x + dx * (p.duck ? 0.8 : p.ride === 2 ? 3.7 : 2.1),
     camera + 12,
@@ -76,4 +81,12 @@ export function integrate(
       p.dy = 0;
     }
   }
+
+  if (p.dy) {
+    p.land = 0;
+    p.duck = false;
+  }
+  if (!p.moving) p.stride = 0;
+  else if (!p.dy && !p.duck)
+    p.stride = (p.stride + Math.abs(p.x - initialX)) % 40;
 }
