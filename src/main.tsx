@@ -82,7 +82,7 @@ export function App() {
     next.src = "stage" + ((game.index + 1) % levels.length) + ".webp";
     import("./render")
       .then(({ renderer }) =>
-        closed || !host.current ? null : renderer(host.current, game),
+        closed || !host.current ? null : renderer(host.current, game, cfg.low),
       )
       .then((r) => {
         if (!r) return;
@@ -361,7 +361,7 @@ export function App() {
                         go(mode === 2 ? "waves" : "map");
                       }}
                     >
-                      <div className={"hero h" + i} />
+                      <div className={"portrait h" + i} />
                       {s}
                     </button>
                   ))}
@@ -522,7 +522,7 @@ export function App() {
                     ? "¡Extremadura libre!"
                     : game.result}
                 </h2>
-                <div className={"hero h" + id} />
+                <div className={"portrait h" + id} />
                 <p>
                   {game.score} PTS · {Math.floor(game.tick / 60)} s
                 </p>

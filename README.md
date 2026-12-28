@@ -26,7 +26,7 @@ Mantén abajo para agacharte o bajar de una plataforma. Combina arriba con el de
 - En el mismo índice añade el vehículo, la fila de `events` con los tramos de garaje, emboscada, secreto y rescate, y la de `supplies` con cajas, botiquines y armas separados por barras verticales. Añade la panorámica en public/stageN.webp, con N desde cero. El mapa agrupa de tres en tres. Ampliar la región requiere adaptar también el SVG y el final en main.tsx.
 - `src/ai.ts` contiene las estadísticas y la preparación, desplazamiento y ataque de cada tipo. En public/moves.png hay seis poses consecutivas por tipo en orden de lectura, con los jefes al final. Las celdas son de 128 × 128, ocho por fila, con el apoyo a 124 px. Los índices globales de render.ts comienzan en 0 para atlas, 56 para moves, 192 para actions y 208 para decor. Actualiza esos desplazamientos al ampliar un atlas.
 - Añade las armas en guns y specs. La fila define intervalo en pasos, daño, velocidad, carga y número de proyectiles. Ajusta la textura y anclaje en render.ts, el reparto en game.ts y los comportamientos nuevos en combat.ts. Los personajes comparten physics.ts. Las nuevas apariencias requieren ampliar los índices de poses y el selector.
-- La simulación se ejecuta a 60 pasos por segundo. El lienzo de PixiJS mide 480 × 270. Los efectos y ambiente se sintetizan en audio.ts.
+- La simulación se ejecuta a 60 pasos por segundo. La zona lógica mide 480 × 270. PixiJS ajusta el lienzo hasta 1920 × 1080 según la pantalla, con un máximo de 960 × 540 en bajo consumo. Los efectos y ambiente se sintetizan en audio.ts.
 
 ## Comprobaciones
 

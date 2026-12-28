@@ -1,9 +1,28 @@
-import { Application, Assets, Texture, Rectangle, Sprite, Text } from "pixi.js";
+import {
+  Application,
+  Assets,
+  Graphics,
+  Texture,
+  Rectangle,
+  Sprite,
+  Text,
+} from "pixi.js";
 import { bosses, guns, vehicles, specs } from "./catalog";
 import type { Game } from "./game";
-export async function renderer(host: HTMLElement, g: Game) {
+export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
   const app = new Application();
+  // Mantén las coordenadas del mundo y adapta solo la densidad del lienzo.
+  const scaleFor = (low: boolean) =>
+    Math.min(
+      low ? 2 : 4,
+      Math.max(
+        1,
+        Math.ceil((host.clientWidth * window.devicePixelRatio) / 480),
+      ),
+    );
+  let density = scaleFor(reduced);
   await app.init({
+    resolution: density,
     width: 480,
     height: 270,
     autoStart: false,
@@ -35,7 +54,38 @@ export async function renderer(host: HTMLElement, g: Game) {
         }),
     );
   });
+  // Texturas compartidas por todos los proyectiles y destellos de la partida.
+  function effect(shape: Graphics) {
+    const texture = app.renderer.generateTexture({
+      target: shape,
+      resolution: 4,
+    });
+    shape.destroy();
+    frames.push(texture);
+    return frames.length - 1;
+  }
+  const tracer = effect(
+    new Graphics().roundRect(0, 0, 16, 8, 4).fill(0xffffff),
+  );
+  const flash = effect(
+    new Graphics()
+      .poly([
+        0, 8, 6, 5, 4, 0, 12, 5, 24, 3, 18, 8, 24, 13, 12, 11, 4, 16, 6, 11,
+      ])
+      .fill(0xff9822)
+      .poly([0, 8, 8, 6, 7, 3, 18, 8, 7, 13, 8, 10])
+      .fill(0xfff8b8),
+  );
   host.replaceChildren(app.canvas);
+  function resize() {
+    const next = scaleFor(reduced);
+    if (next === density) return;
+    density = next;
+    app.renderer.resize(480, 270, density);
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  window.addEventListener("resize", resize);
   const sprites: Sprite[] = [],
     texts: Text[] = [];
   let n = 0,
@@ -50,6 +100,7 @@ export async function renderer(host: HTMLElement, g: Game) {
     tint = 0xffffff,
     angle = 0,
     alpha = 1,
+    anchorY = 0.97,
   ) {
     const s = sprites[n++] ?? new Sprite();
     if (!s.parent) {
@@ -57,7 +108,7 @@ export async function renderer(host: HTMLElement, g: Game) {
       app.stage.addChild(s);
     }
     s.texture = i === -1 ? bg : i === -2 ? Texture.WHITE : frames[i];
-    s.anchor.set(0.5, 0.97);
+    s.anchor.set(0.5, anchorY);
     s.position.set(Math.round(x), Math.round(y));
     s.scale.set((w * d) / s.texture.width, h / s.texture.height);
     s.rotation = angle;
@@ -96,8 +147,18 @@ export async function renderer(host: HTMLElement, g: Game) {
   }
   app.stage.sortableChildren = true;
   return {
-    dispose: () => app.destroy(true, { children: true }),
+    dispose: () => {
+      observer.disconnect();
+      window.removeEventListener("resize", resize);
+      frames[tracer].destroy(true);
+      frames[flash].destroy(true);
+      app.destroy(true, { children: true });
+    },
     paint: (shake: number, low: boolean) => {
+      if (low !== reduced) {
+        reduced = low;
+        resize();
+      }
       n = m = 0;
       const t = g.tick,
         c = g.cam,
@@ -112,7 +173,7 @@ export async function renderer(host: HTMLElement, g: Game) {
           240,
           (Math.floor((c * 0.22 + (g.index % 3) * 193) / 800) + j) % 2 ? -1 : 1,
         );
-      draw(-2, 240, 225, 500, 240, 1, 0x211838, 0, 0.18);
+
       if (!low) {
         for (let j = 0; j < 3; j++) {
           const x = 75 + j * 320 - ((c * 0.63 + g.index * 113) % 320);
@@ -120,6 +181,7 @@ export async function renderer(host: HTMLElement, g: Game) {
           draw(216 + g.level.zone, x + 120, 215, 52, 52, 1, 0xc0ad9a);
         }
       }
+      draw(-2, 240, 225, 500, 240, 1, 0x151932, 0, 0.39);
       if (!low)
         for (let i = 0; i < 34; i++)
           draw(
@@ -131,7 +193,7 @@ export async function renderer(host: HTMLElement, g: Game) {
             1,
             0xffef99,
             0,
-            0.8,
+            0.45,
           );
       draw(-2, 240, 276, 500, 66, 1, 0x292135);
       for (let x = -c % 112; x < 600; x += 112)
@@ -199,6 +261,47 @@ export async function renderer(host: HTMLElement, g: Game) {
           draw(-2, 240, 257, 200 * Math.max(0, e.hp / e.max), 6, 1, 0xff4132);
         }
       }
+      for (const s of g.shots) {
+        if (s.life <= 0) continue;
+        const x = s.x - c;
+        if (x < -20 || x > 500) continue;
+        if (s.fx) {
+          if (!low) draw(-2, x, s.y, 3, 3, 1, 0xff891c);
+          continue;
+        }
+        const angle = Math.atan2(s.vy, s.vx);
+        const length = s.hostile ? 8 : s.blast ? 13 : 10;
+        const height = s.hostile || s.blast ? 7 : 4;
+        const color = s.hostile ? 0xff3929 : 0xffbf18;
+        const core = s.hostile ? 0xffebae : 0xffffe8;
+        if (!low)
+          draw(
+            -2,
+            x - s.vx * 0.85,
+            s.y - s.vy * 0.85,
+            length + 4,
+            height - 1,
+            1,
+            color,
+            angle,
+            0.55,
+            0.5,
+          );
+        draw(
+          tracer,
+          x,
+          s.y,
+          length + 2,
+          height + 2,
+          1,
+          0x23162a,
+          angle,
+          1,
+          0.5,
+        );
+        draw(tracer, x, s.y, length, height, 1, color, angle, 1, 0.5);
+        draw(tracer, x, s.y, length - 4, height - 2, 1, core, angle, 1, 0.5);
+      }
       for (const p of g.players) {
         const x = p.x - c,
           y = p.y,
@@ -211,12 +314,12 @@ export async function renderer(host: HTMLElement, g: Game) {
               ? 10 + base
               : p.mount > 0
                 ? alt + (p.ride >= 0 ? 5 : 6)
-                : p.gd > 24
-                  ? alt + 2
-                  : p.swap > 4
-                    ? alt + 7
-                    : p.duck
-                      ? 9 + base
+                : p.duck
+                  ? 9 + base
+                  : p.gd > 24
+                    ? alt + 2
+                    : p.swap > 4
+                      ? alt + 7
                       : p.land > 0
                         ? alt + 1
                         : p.angle < -1.5 && p.cd > 0 && !p.dy && !p.moving
@@ -230,12 +333,14 @@ export async function renderer(host: HTMLElement, g: Game) {
                                 : base + 3;
         if (p.ride >= 0) draw(40 + p.ride, x, y, 82, 82, p.d);
         if (p.ride < 0 || p.mount > 0) {
+          // Las poses bajas llenan su celda del atlas igual que las de pie.
+          const size = a === 9 + base ? 30 : a === alt + 1 ? 34 : 46;
           draw(
             a,
             x,
             y - (p.mount > 0 ? Math.sin((p.mount / 18) * Math.PI) * 46 : 0),
-            46,
-            46 + Math.sin(t / 9),
+            size,
+            size + (size === 46 ? Math.sin(t / 9) : 0),
             p.d,
             0xffffff,
             0,
@@ -246,14 +351,16 @@ export async function renderer(host: HTMLElement, g: Game) {
             const angle = p.d * (p.angle - (p.swap > 0 ? 0.6 : 0));
             if (p.cd > 0 && p.cd >= specs[p.gun][0] - 2)
               draw(
-                -2,
+                flash,
                 x + p.d * (w + 5) * Math.cos(angle),
-                y - (p.duck ? 9 : 20) + Math.sin(angle) * p.d * w,
-                10,
-                7,
-                1,
-                0xffcb43,
+                y - (p.duck ? 12 : 22) + Math.sin(angle) * p.d * (w + 5),
+                16,
+                11,
+                p.d,
+                0xffffff,
                 angle,
+                1,
+                0.5,
               );
             draw(
               p.gd > 24 ? 47 : 48 + p.gun,
@@ -268,20 +375,6 @@ export async function renderer(host: HTMLElement, g: Game) {
           }
         }
       }
-      for (const s of g.shots)
-        if (s.life > 0) {
-          if (s.fx && low) continue;
-          draw(
-            -2,
-            s.x,
-            s.y,
-            s.fx ? 3 : s.blast ? 10 : 6,
-            s.hostile ? 6 : 3,
-            1,
-            s.hostile ? 0xff291b : s.fx ? 0xff891c : 0xfff366,
-            Math.atan2(s.vy, s.vx),
-          );
-        }
       if (!low)
         for (let j = 0; j < 4; j++)
           draw(

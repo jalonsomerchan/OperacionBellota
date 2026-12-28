@@ -35,12 +35,27 @@ try {
   );
   await pad(12);
   await pad(0);
-  await p.waitForSelector(".hero");
+  await p.waitForSelector("main.hero .portrait");
+  for (const [width, height] of [
+    [844, 390],
+    [960, 540],
+  ]) {
+    await p.setViewportSize({ width, height });
+    const area = await p.locator("main.hero").boundingBox();
+    const box = await p.locator("main.hero .box").boundingBox();
+    assert.ok(
+      area.width >= width * 0.8 &&
+        box.width > width * 0.5 &&
+        box.height < area.height,
+    );
+  }
+  await p.screenshot({ path: "/tmp/selection.png" });
   for (let i = 0; i < 2; i++) {
     await p.keyboard.press("Enter");
     await p.waitForTimeout(200);
   }
   await p.waitForSelector("canvas", { timeout: 6000 });
+  await p.waitForFunction(() => document.querySelector("canvas").width >= 960);
   await p.keyboard.down("KeyD");
   await p.keyboard.down("KeyJ");
   console.log(
@@ -61,7 +76,27 @@ try {
     ),
   );
   await p.screenshot({ path: "/tmp/play.png" });
+  // Superar una pantalla completa de desplazamiento antes de comprobar los disparos.
+  await p.waitForTimeout(4700);
   await p.keyboard.up("KeyD");
+  await p.keyboard.down("KeyS");
+  await p.waitForTimeout(260);
+  const shot = await p.screenshot({ path: "/tmp/crouch.png" });
+  const visible = await p.evaluate(async (bytes) => {
+    const bitmap = await createImageBitmap(
+      new Blob([new Uint8Array(bytes)], { type: "image/png" }),
+    );
+    const ctx = new OffscreenCanvas(960, 540).getContext("2d");
+    ctx.drawImage(bitmap, 0, 0);
+    const pixels = ctx.getImageData(390, 375, 570, 40).data;
+    let count = 0;
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i] === 255 && pixels[i + 1] === 191 && pixels[i + 2] === 24)
+        count++;
+    return count;
+  }, Array.from(shot));
+  assert.ok(visible > 10, "No hay proyectiles visibles tras avanzar la cámara");
+  await p.keyboard.up("KeyS");
   await p.keyboard.up("KeyJ");
   await p.setViewportSize({ width: 844, height: 390 });
   await p.locator(".touch button").first().tap();

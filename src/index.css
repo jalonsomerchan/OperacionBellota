@@ -227,16 +227,16 @@ label,
   padding: 0.8cqw;
   flex-direction: column;
 }
-.hero {
+.portrait {
   background: url(/atlas.png) 42.857% 0/800% 700%;
-  width: 15cqw;
-  height: 15cqw;
+  width: 16cqw;
+  height: 16cqw;
   image-rendering: pixelated;
 }
 .h1 {
   background-position: 100% 0;
 }
-.end .hero {
+.end .portrait {
   background-position-y: 16.667%;
 }
 .mapgrid > svg {
@@ -311,4 +311,32 @@ canvas,
     text-align: center;
     font-size: 3vw;
   }
+}
+
+main.hero .box {
+  width: 67cqw;
+  gap: 1.1cqw;
+  padding: 1.8cqw;
+}
+main.hero .row {
+  gap: 2cqw;
+}
+main.hero .row button {
+  width: 23cqw;
+  font-size: 1.25cqw;
+  padding: 1cqw;
+}
+main.hero .row button:focus-visible {
+  outline: 0.22cqw solid #fff3b1;
+  outline-offset: 0.25cqw;
+}
+main.hero .portrait {
+  width: 18cqw;
+  height: 18cqw;
+}
+main.hero .h1 {
+  transform: scaleX(-1);
+}
+main.hero small {
+  font-size: 0.94cqw;
 }
