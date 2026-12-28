@@ -1,0 +1,39 @@
+# Operación Bellota
+
+Arcade lateral para uno o dos jugadores. Paco Bellota y María Cereza recorren ocho zonas de Extremadura. Cada tercera misión termina con un jefe. Al completar una misión se desbloquea la siguiente. Supervivencia tiene su propio récord.
+
+## Ejecución
+
+Usa Node 24 y npm. Ejecuta `npm ci` y `npm run dev`. Para probar la versión instalable ejecuta `npm run build` y después `npm run preview`. La PWA almacena sus recursos durante la primera visita. Una versión nueva espera al cierre de las pestañas de la anterior. Los datos se guardan por origen bajo la clave localStorage `bellota`.
+
+## Jugar
+
+| Acción | J1 | J2 | Mando estándar |
+|---|---|---|---|
+| Mover y apuntar | WASD | Flechas | Stick izquierdo o cruceta |
+| Saltar | Espacio | Num 0 | A |
+| Disparar | J | Num 1 | X |
+| Granada | K | Num 2 | B |
+| Pausa | Escape | Escape | Start |
+
+En menú usa flechas, Intro y Escape, o cruceta, A y B. En Steam Deck usa la distribución de mando estándar. Para dos jugadores sin teclado numérico, reasigna J2 en Ajustes. El primer mando controla J1. La pantalla táctil controla J1.
+
+Mantén abajo para agacharte o bajar de una plataforma. Combina arriba con el desplazamiento para disparar en diagonal. Rompe las cajas, acércate a los vecinos y usa explosivos en las marcas de interrogación. Recoge un vehículo para entrar automáticamente. En helicóptero sube con salto y baja con abajo. Acaba con el guardián y avanza hasta el extremo derecho. En supervivencia recoge las provisiones entre oleadas. Cada quinta oleada incluye un jefe.
+
+## Contenido
+
+- En `src/catalog.ts`, cada fila de campaña tiene nombre, secuencia de enemigos y alturas. Cada símbolo corresponde a 160 píxeles desde x=260. Un punto deja espacio libre y las mayúsculas crean veteranos. Sigue el orden de `kinds` para los índices de IA. La altura 0 omite la plataforma y 1–4 suben en pasos de 30 píxeles.
+- En el mismo índice añade el vehículo, la fila de `events` con los tramos de garaje, emboscada, secreto y rescate, y la de `supplies` con cajas, botiquines y armas separados por barras verticales. Añade la panorámica en public/stageN.webp, con N desde cero. El mapa agrupa de tres en tres. Ampliar la región requiere adaptar también el SVG y el final en main.tsx.
+- `src/ai.ts` contiene las estadísticas y la preparación, desplazamiento y ataque de cada tipo. En public/moves.png hay seis poses consecutivas por tipo en orden de lectura, con los jefes al final. Las celdas son de 128 × 128, ocho por fila, con el apoyo a 124 px. Los índices globales de render.ts comienzan en 0 para atlas, 56 para moves, 192 para actions y 208 para decor. Actualiza esos desplazamientos al ampliar un atlas.
+- Añade las armas en guns y specs. La fila define intervalo en pasos, daño, velocidad, carga y número de proyectiles. Ajusta la textura y anclaje en render.ts, el reparto en game.ts y los comportamientos nuevos en combat.ts. Los personajes comparten physics.ts. Las nuevas apariencias requieren ampliar los índices de poses y el selector.
+- La simulación se ejecuta a 60 pasos por segundo. El lienzo de PixiJS mide 480 × 270. Los efectos y ambiente se sintetizan en audio.ts.
+
+## Comprobaciones
+
+Ejecuta `npm run lint`, `npm test` y `npm run build`. Las pruebas de Vitest recorren las 24 misiones con ambos personajes mediante entradas simuladas en dificultad normal. Cubren disparos, cooperativo básico, oleadas y límites de entidades. No miden la calidad artística, todas las posibles colisiones ni el rendimiento de la GPU.
+
+Con Chromium de Playwright instalado y preview activo, ejecuta `npm run smoke` en otra terminal. Para un puerto distinto usa por ejemplo `URL=http://localhost:4217 npm run smoke`. La prueba usa teclado, Gamepad API simulado, eventos táctiles, cambio de tamaño, almacenamiento y desconexión. La cifra de FPS mide callbacks del navegador durante una muestra breve. Queda por validar en dispositivos físicos, incluida la vibración.
+
+## Publicación
+
+El flujo .github/workflows/pages.yml compila y publica dist a partir de master. En el repositorio de destino selecciona GitHub Actions en Settings → Pages y configura el dominio operacionbellota.alon.one. El CNAME del DNS debe apuntar al host de Pages de la cuenta que publique. Comprueba el certificado antes de activar HTTPS obligatorio. El proyecto espera servirse desde la raíz del dominio. El archivo public/CNAME se copia en dist. El flujo no modifica el DNS.
