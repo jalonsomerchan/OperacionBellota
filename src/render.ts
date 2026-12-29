@@ -1,3 +1,4 @@
+import { scenery } from "./scenery";
 import { gunners, gunnerAtlas } from "./barrage";
 import {
   Application,
@@ -185,9 +186,11 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
     s.position.set(x, y);
     s.zIndex = 2000;
   }
+  const terrain = scenery(g.level.zone, g.level.seed, frames);
   app.stage.sortableChildren = true;
   return {
     dispose: () => {
+      terrain.dispose();
       observer.disconnect();
       window.removeEventListener("resize", resize);
       frames[tracer].destroy(true);
@@ -217,27 +220,32 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
         );
 
       const prop = 318 + 3 * (g.level.zone - 8);
-      if (!low) {
-        for (let j = 0; j < 3; j++) {
-          const x = 75 + j * 320 - ((c * 0.63 + g.index * 113) % 320);
-          draw(
-            g.level.zone >= 8 ? prop : 192 + g.level.zone,
-            x,
-            215,
-            119,
-            119,
-            1,
-            0xd1c4b8,
-          );
-          draw(
-            g.level.zone >= 8 ? prop + 1 : 200 + g.level.zone,
-            x + 120,
-            215,
-            52,
-            52,
-            1,
-            0xc0ad9a,
-          );
+      {
+        const zone = g.level.zone;
+        const main = zone >= 8 ? prop : 192 + zone;
+        const small = zone >= 8 ? prop + 1 : 200 + zone;
+        const accents = [197, 201, 200, 194, 206, 192, 204, 202, 199, 192, 206];
+        const scroll = c * 0.63 + g.index * 113;
+        for (
+          let j = Math.floor(scroll / 248) - 1;
+          j <= Math.floor(scroll / 248) + 2;
+          j++
+        ) {
+          const x = 60 + j * 248 - scroll;
+          const v = (j + g.level.seed + 12) % 6;
+          const size = 84 + v * 9;
+          draw(main, x, 215, size, size, v % 2 ? 1 : -1, 0xd1c4b8);
+          draw(small, x + 48 + v * 6, 215, 48 + v * 3, 48 + v * 3, 1, 0xc0ad9a);
+          if (!low && v !== 2)
+            draw(
+              accents[zone],
+              x + 151,
+              215,
+              v % 2 ? 63 : 42,
+              v % 2 ? 63 : 42,
+              1,
+              0xd2c3ad,
+            );
         }
       }
       const weather = g.level.weather;
@@ -265,14 +273,37 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             weather === 2 ? -0.32 : 0,
             0.45,
           );
-      draw(-2, 240, 276, 500, 66, 1, 0x292135);
-      for (let x = -c % 112; x < 600; x += 112)
-        for (let j = 0; j < 3; j++)
-          draw(54, x, 236 + j * 21, 124, 145, 1, j === 0 ? 0xffffff : 0x514258);
-      draw(-2, 240, 272, 510, 37, 1, 0x151327, 0, 0.68);
-      for (const b of g.platforms)
-        if (b.x > c - 140 && b.x < c + 490)
-          draw(55, b.x - c + b.w / 2, b.y + 18, b.w * 1.1, 120);
+      const camera = Math.round(c);
+      for (let j = Math.floor(camera / 128); j * 128 < camera + 480; j++) {
+        draw(
+          terrain.tile(128, (j + g.level.seed) % 6, true),
+          j * 128 - camera + 64,
+          212,
+          128,
+          58,
+          1,
+          0xffffff,
+          0,
+          1,
+          0,
+        );
+      }
+      for (const b of g.platforms) {
+        if (b.x + b.w < camera || b.x > camera + 480) continue;
+        const variant = (Math.floor(b.x / 37) + b.y + g.level.seed) % 6;
+        draw(
+          terrain.tile(b.w, variant),
+          b.x - camera + b.w / 2,
+          b.y,
+          b.w,
+          28,
+          1,
+          0xffffff,
+          0,
+          1,
+          0,
+        );
+      }
       for (const o of g.items)
         if (o.k >= 0 && o.x > c - 50 && o.x < c + 540) {
           if (o.k === 60) {
@@ -483,19 +514,28 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             alpha,
           );
       }
-      if (!low)
-        for (let j = 0; j < 4; j++)
+      if (!low) {
+        const local =
+          g.level.zone >= 8
+            ? prop + 2
+            : 200 + [0, 1, 2, 3, 6, 4, 0, 7][g.level.zone];
+        const scroll = c * 1.24;
+        const start = Math.floor(scroll / 184);
+        for (let j = start; j < start + 4; j++) {
+          const v = (j + g.level.seed) % 5;
+          const size = 48 + v * 6;
           draw(
-            g.level.zone >= 8
-              ? prop + 2
-              : 200 + [0, 1, 2, 3, 6, 4, 0, 7][g.level.zone],
-            j * 208 + 35 - ((c * 1.24) % 208),
-            292,
-            65,
-            65,
-            1,
+            [local, 200, local, 206, local][v],
+            j * 184 + 38 + v * 14 - scroll,
+            284,
+            size,
+            size,
+            v % 2 ? 1 : -1,
             0x64596e,
           );
+        }
+      }
+
       draw(-2, 240, 33, 500, 35, 1, 0x101326, 0, 0.88);
       g.players.forEach((p, i) => {
         const x = i ? 343 : 2;
