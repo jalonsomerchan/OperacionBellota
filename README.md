@@ -46,3 +46,9 @@ El flujo .github/workflows/pages.yml compila y publica dist a partir de master. 
 En `src/animation.ts` cada fila de enemigos corresponde a seis pares de tamaño y desplazamiento horizontal. La dirección del personaje invierte el desplazamiento. Ajusta cada pose según el cuerpo, sin incluir el largo del arma o el fogonazo en el cálculo de la altura. La carrera avanza con la distancia recorrida y el salto usa la velocidad vertical. La función muzzle alinea los disparos con el cañón.
 
 Con el servidor de desarrollo abierto y Playwright instalado, ejecuta `node review.mjs` en otra terminal. Si Vite usa otro puerto, establece `DEV_URL` con su URL. El script reúne los fotogramas de PixiJS en siete láminas `/tmp/review-*.png`. La marca azul señala el punto de apoyo. La lámina fire muestra la carabina en ambas direcciones. Las de stride y jump permiten comprobar la unión del torso con las piernas y las fases del salto normalizado a una altura común.
+Con el servidor de desarrollo abierto y Playwright instalado, ejecuta `node review.mjs` en otra terminal. Si Vite usa otro puerto, establece `DEV_URL` con su URL. El script reúne los fotogramas de PixiJS en ocho láminas `/tmp/review-*.png`. La marca azul señala el punto de apoyo. Las láminas guns y heavy muestran las seis armas en ambas direcciones. Las de stride y jump permiten comprobar la unión del torso con las piernas y las fases del salto normalizado a una altura común.
+
+
+## Analítica anónima
+
+Analítica de uso: AlonApi contabiliza aperturas y acciones de juego, navegador y tipo de dispositivo de forma agregada. No utiliza cookies de analítica ni guarda IP, User-Agent completo ni identificadores personales. Respeta las preferencias DNT y GPC. Se envían únicamente eventos y valores numéricos de juego al API central, sin credenciales ni datos de cuenta. Solo en el dominio HTTPS de producción; errores de red nunca bloquean la partida. No se estiman visitantes únicos.

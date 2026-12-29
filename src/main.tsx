@@ -19,6 +19,7 @@ import "@fontsource/press-start-2p/latin.css";
 import "./index.css";
 import { Game } from "./game";
 import { boosts } from "./boosts";
+import { track } from "./analytics";
 import { heroes, levels, zones } from "./catalog";
 
 import { audio, sound } from "./audio";
@@ -71,6 +72,8 @@ export function App() {
   function start(i: number) {
     const run = new Game(i, id, mode === 1, mode === 2, diff);
     run.sound = feedback;
+    track("game_start", { mode: "normal", ...(run.survival ? {} : { level: i + 1 }) });
+    track(mode === 2 ? "mode_endless" : mode === 1 ? "mode_local" : "mode_solo", { mode: "normal" });
     play(run);
     go("play");
   }
@@ -78,7 +81,7 @@ export function App() {
     if (!game) return;
     let closed = false,
       frame = 0,
-      dispose = () => {};
+      dispose = () => { };
     const next = new Image();
     next.src = "stage" + ((game.index + 1) % levels.length) + ".webp";
     import("./render")
@@ -104,6 +107,10 @@ export function App() {
           }
           if (!paused.current) r!.paint(cfg.shake, cfg.low);
           if (game!.result) {
+            const won = game!.result === "Misión cumplida";
+            const details = { mode: "normal" as const, outcome: won ? "win" as const : "loss" as const, score: game!.score, duration_ms: game!.tick * 1000 / 60, ...(game!.survival ? {} : { level: game!.index + 1 }) };
+            track("game_end", details);
+            if (won && !game!.survival) track("level_complete", details);
             if (game!.survival) cfg.best = Math.max(cfg.best, game!.score);
             else if (game!.result === "Misión cumplida")
               cfg.unlock = Math.max(cfg.unlock, game!.index + 1);
@@ -160,7 +167,7 @@ export function App() {
           (j +
             (["ArrowUp", "ArrowLeft"].includes(e.code) ? -1 : 1) +
             b.length) %
-            b.length
+          b.length
         ]?.focus();
       }
     }
@@ -471,6 +478,7 @@ export function App() {
             {page === "settings" && (
               <>
                 <h2>Ajustes</h2>
+                <p><small>Analítica de uso: AlonApi contabiliza aperturas y acciones de juego, navegador y tipo de dispositivo de forma agregada. No utiliza cookies de analítica ni guarda IP, User-Agent completo ni identificadores personales. Respeta las preferencias DNT y GPC.</small></p>
                 {(["volume", "ambient", "shake", "sens", "size"] as const).map(
                   (k, i) => (
                     <label key={k}>
@@ -542,9 +550,9 @@ export function App() {
                 <p>
                   {game.survival
                     ? "Oleadas superadas " +
-                      (game.wave - 1 + Number(!!game.rest)) +
-                      " · Récord " +
-                      cfg.best
+                    (game.wave - 1 + Number(!!game.rest)) +
+                    " · Récord " +
+                    cfg.best
                     : "Vecinos " + game.rescues + " · Secretos " + game.secrets}
                 </p>
                 {win && game.index < 23 && (
