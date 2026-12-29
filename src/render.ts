@@ -308,7 +308,13 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
         );
         if (!e.dead && e.turn > 0) label("FASE 2", x, 52, 9);
         else if (pose.warning)
-          label("!", x, pose.y - pose.size - 6, 13, 0xff5322);
+          label(
+            "!",
+            x,
+            pose.y - Math.min(pose.size, e.boss ? 120 : 49) - 6,
+            13,
+            0xff5322,
+          );
         if (e.boss) {
           label(bosses[e.k - 16], 240, 243);
           draw(-2, 240, 257, 200 * Math.max(0, e.hp / e.max), 6, 1, 0xff4132);

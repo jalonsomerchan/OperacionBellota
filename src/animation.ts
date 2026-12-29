@@ -35,6 +35,14 @@ const strips: readonly Strip[] = [
   [[98,7],[103,7],[109,9],[159,29],[103,0],[150,0]],
   [[98,3],[105,3],[95,2],[139,24],[102,0],[113,0]],
 ];
+// Mantener el torso sobre la caja de colisión al extender el arma.
+// prettier-ignore
+const gunnerShift = [
+ [4,3,5,7,2,0], [1,1,0,3,1,0], [0,0,2,4,0,0],
+ [4,3,5,8,2,0], [4,3,5,7,1,0], [3,3,4,7,1,0],
+ [3,2,3,8,1,0], [4,3,5,7,2,0], [2,2,3,6,1,0],
+ [1,1,0,5,0,0], [2,2,3,6,0,0],
+];
 export function enemyPose(e: Enemy) {
   const gunner = e.k >= firstGunner;
   const expanded = e.k >= newBoss;
@@ -53,7 +61,7 @@ export function enemyPose(e: Enemy) {
             ? Math.floor(e.time / (e.air ? 8 : 11)) % 2
             : 0;
   const [size, shift] = gunner
-    ? [49, 0]
+    ? [64, gunnerShift[e.k - firstGunner][frame]]
     : expanded
       ? [[43, 52, 101, 49, 53, 112, 47, 45, 103][row], 0]
       : strips[row][frame];
