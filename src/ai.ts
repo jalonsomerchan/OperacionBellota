@@ -1,16 +1,27 @@
 import { firstGunner, barrage } from "./barrage";
 import { regionalAI } from "./regionalAI";
 import { newBoss, newEnemy, regionalEnemies } from "./expansion";
-export function enemy(k: number, x: number, elite = false, boss = false) {
+// Los jefes aéreos y los que saltan tienen menos ventanas de tiro.
+export const bossHealth = [
+  630, 805, 625, 540, 725, 930, 660, 700, 740, 820, 1230,
+];
+export function enemy(
+  k: number,
+  x: number,
+  elite = false,
+  boss = false,
+  mini = false,
+) {
   const extra = regionalEnemies[k - newEnemy];
   const air = extra?.air ?? [3, 12, 18, 22, 24].includes(k);
-  const hp =
-    k >= firstGunner
-      ? 3
-      : boss
-        ? 105 + (k - 16) * 10
-        : (elite ? 12 : 0) +
-          (extra?.hp ?? [4, 10, 5, 4, 5, 7, 9, 4, 4, 5, 11, 7, 4, 2][k]);
+  const base = extra?.hp ?? [4, 10, 5, 4, 5, 7, 9, 4, 4, 5, 11, 7, 4, 2][k];
+  const hp = boss
+    ? bossHealth[k - 16]
+    : mini
+      ? (air ? 110 : 185) + base * 2
+      : k >= firstGunner
+        ? 6
+        : Math.ceil(base * 1.5) + (elite ? 24 : 0);
   return {
     state: "idle",
     k,
@@ -20,6 +31,7 @@ export function enemy(k: number, x: number, elite = false, boss = false) {
     max: hp,
     elite,
     boss,
+    mini,
     time: 0,
     dropping: false,
     delay: (Math.abs(Math.round(x * 7)) % 34) + 33,

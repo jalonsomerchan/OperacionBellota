@@ -315,9 +315,21 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             13,
             0xff5322,
           );
-        if (e.boss) {
-          label(bosses[e.k - 16], 240, 243);
-          draw(-2, 240, 257, 200 * Math.max(0, e.hp / e.max), 6, 1, 0xff4132);
+        if (e.boss || e.mini) {
+          label(e.mini ? "MINIJEFE" : bosses[e.k - 16], 240, 243);
+          const width = e.mini ? 124 : 200;
+          const remaining = width * Math.max(0, e.hp / e.max);
+          draw(-2, 240, 257, width + 2, 8, 1, 0x180f22);
+          draw(-2, 240, 256, width, 6, 1, 0x612333);
+          draw(
+            -2,
+            240 - (width - remaining) / 2,
+            256,
+            remaining,
+            6,
+            1,
+            e.mini ? 0xffba39 : 0xff4132,
+          );
         }
       }
       for (const s of g.shots) {

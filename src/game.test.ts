@@ -7,7 +7,12 @@ for (const hero of [0, 1])
   for (const [i, l] of levels.entries())
     it(l.name + " J" + hero, () => {
       const g = new Game(i, hero, false, false, 1);
+      const guard = g.enemies.find((e) => e.boss || e.mini)!;
+      let combatTicks = 0;
       for (let t = 0; t < 6500 && !g.result; t++) {
+        if (guard.time === 0 && guard.hp !== guard.max)
+          throw new Error("Daño antes de la entrada");
+        if (guard.time > 0) combatTicks++;
         const p = g.players[0];
         const target = g.enemies.find(
           (e) => e.hp > 0 && e.x > p.x - 15 && e.x < p.x + 210 && e.air,
@@ -31,6 +36,8 @@ for (const hero of [0, 1])
           ],
         ]);
       }
+      expect(guard.hp).toBeLessThanOrEqual(0);
+      expect(combatTicks).toBeGreaterThanOrEqual(guard.boss ? 8 * 60 : 60);
       expect([g.result, g.players[0].x]).toEqual([
         "Misión cumplida",
         expect.any(Number),

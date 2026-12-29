@@ -152,6 +152,8 @@ export class Game {
           [1, 6, 12, 11, 10, 7, 3, 9, 28, 30, 32][zone],
           length - 125,
           true,
+          false,
+          true,
         ),
       );
   }
@@ -462,7 +464,7 @@ export class Game {
           break;
         }
       for (const e of this.enemies) {
-        if (e.hp <= 0) continue;
+        if (e.hp <= 0 || ((e.boss || e.mini) && !e.time)) continue;
         const r = e.boss ? 45 : 19;
         if (Math.abs(s.x - e.x) < r && Math.abs(s.y - e.y + r) < r + 6) {
           s.life = 0;
@@ -476,7 +478,10 @@ export class Game {
       if (!s.life && s.blast) {
         this.burst(s.x, s.y);
         for (const e of this.enemies)
-          if (Math.hypot(s.x - e.x, s.y - e.y + 24) < 78) {
+          if (
+            (!(e.boss || e.mini) || e.time > 0) &&
+            Math.hypot(s.x - e.x, s.y - e.y + 24) < 78
+          ) {
             e.hp -= s.damage;
             e.hit = 6;
           }
