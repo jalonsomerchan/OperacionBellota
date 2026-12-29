@@ -16,7 +16,7 @@ for (const id of [0, 1]) {
       expect(a.weapon).toBe(true);
       expect(a.y - a.size - p.y).toBeCloseTo(-46);
     }
-    expect([...poses]).toEqual([0, 1, 2, 3].map((i) => 224 + id * 4 + i));
+    expect([...poses]).toEqual([0, 1, 2, 3].map((i) => 240 + id * 16 + i));
     expect(p.land).toBeGreaterThan(0);
     expect(heroPose(p, 45).size).toBeLessThan(46);
     integrate(p, [], 0, []);

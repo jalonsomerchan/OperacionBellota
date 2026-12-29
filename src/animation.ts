@@ -1,3 +1,4 @@
+import { carbine } from "./catalog";
 import type { Enemy } from "./ai";
 import type { Player } from "./physics";
 
@@ -74,19 +75,22 @@ export function jumpPhase(dy: number) {
   return dy < -2 ? 0 : dy < 1.6 ? 1 : dy < 4.6 ? 2 : 3;
 }
 
+// Poses especiales y de movimiento, con la carabina dibujada en las manos.
+export const heroBase = (id: number) => 232 + id * 16;
+export const powerIcon = (index: number) => 224 + index;
 export function legsFrame(p: Player) {
-  const base = 224 + 4 * p.id;
-  if (p.dy) return base + jumpPhase(p.dy);
-  return base + 8 + (Math.floor(p.stride / 10) % 4);
+  const base = heroBase(p.id);
+  return p.dy
+    ? base + 8 + jumpPhase(p.dy)
+    : base + 4 + (Math.floor(p.stride / 10) % 4);
 }
-
 export function heroPose(p: Player, tick: number) {
-  const base = p.id * 4,
-    special = 192 + p.id * 8;
+  const base = heroBase(p.id),
+    special = 208 + 8 * p.id;
   const pose = (
     frame: number,
     size: number,
-    dx = 0,
+    dx = 3,
     dy = 0,
     weapon = true,
   ) => ({
@@ -96,43 +100,46 @@ export function heroPose(p: Player, tick: number) {
     y: p.y + dy,
     weapon,
   });
-  if (p.lives <= 0) return pose(special + 3, 52, 0, 0, false);
+  if (p.lives <= 0) return pose(special + 1, 54, 0, 0, false);
   if (p.mount > 0) {
     const entering = p.ride >= 0;
     const u = entering ? 1 - p.mount / 18 : p.mount / 18;
     return pose(
-      special + (entering ? 5 : 6),
-      entering ? 45 : 41,
-      0,
+      special + (entering ? 2 : 3),
+      46,
+      1,
       -Math.sin(Math.PI * u) * 20 - u * 20,
       false,
     );
   }
-  if (p.hurt > 0) return pose(base + 10, 45, -2, 0, false);
-  if (p.duck) return pose(242 + base, 34, -1);
-  if (p.gd > 24 && !p.dy) return pose(special + 2, 44, 0, 0, false);
-  if (p.angle < -1.5)
-    return pose((p.dy ? 249 : 243) + base, p.dy ? 44 : 49, 0, p.dy ? -2 : 0);
-  if (p.angle < 0) return pose((p.moving ? 251 : 248) + base, 46);
-  if (p.angle > 0 && p.dy) return pose(250 + base, 42, 0, -4);
+  if (p.hurt > 0) return pose(special, 45, -1, 0, false);
+  const recoil = p.flash > 0 ? 1 : 0;
+  if (p.duck) return pose(base + 2, 37, 2 - recoil);
+  if (p.angle < -1.5) return pose(base + (p.dy ? 15 : 12), 51, 0);
+  if (p.angle < 0) return pose(base + 13, 47, 2);
+  if (p.angle > 0 && p.dy) return pose(base + 14, 45, 2, -1);
   if (p.dy) {
-    const phase = jumpPhase(p.dy);
-    // Mantener la cabeza estable mientras se recogen las piernas en el ápice.
-    const height = [44, 41, 44, 46][phase];
-    return pose(legsFrame(p), height, p.id ? -2 : 0, height - 46);
+    const size = [46, 41, 44, 46][jumpPhase(p.dy)];
+    return pose(legsFrame(p), size, 3 - recoil, size - 46);
   }
-  if (p.land > 0) return pose(241 + base, 41);
-  if (p.moving) {
-    const stride = Math.floor(p.stride / 10) % 4;
-    return pose(
-      legsFrame(p),
-      p.id === 1 && stride === 1 ? 42 : 45,
-      p.id ? -2 : 0,
-    );
-  }
-  return pose(240 + base, 46, 0, Math.sin(tick / 14) > 0.6 ? -1 : 0);
+  if (p.land > 0) return pose(base + 3, 41, 2);
+  if (p.moving) return pose(legsFrame(p), 45, 3 - recoil);
+  if (p.recharge > carbine.pulseDelay - 6) return pose(special + 5, 45, 2);
+  return pose(
+    base + recoil,
+    46,
+    3 - recoil,
+    Math.sin(tick / 14) > 0.6 ? -1 : 0,
+  );
 }
-
+export function muzzle(p: Player) {
+  if (p.ride >= 0)
+    return { x: 38 * Math.cos(p.angle), y: 24 - 38 * Math.sin(p.angle) };
+  if (p.angle < -1.5) return { x: 9, y: 50 };
+  if (p.angle < 0) return { x: 21, y: 41 };
+  if (p.angle > 0) return { x: 21, y: 16 };
+  return { x: 22, y: p.duck ? 18 : p.land > 0 ? 22 : 26 };
+}
 export function vehiclePose(p: Player) {
   const entering = p.ride >= 0;
   const u = p.mount > 0 ? (entering ? 1 - p.mount / 18 : p.mount / 18) : 1;
@@ -144,13 +151,4 @@ export function vehiclePose(p: Player) {
     y: p.y,
     visible: ride >= 0 && (entering || p.mount > 0),
   };
-}
-
-// El pivote sigue el puño que sostiene el arma. La culata queda detrás.
-export function gripFor(p: Player) {
-  if (p.duck) return { x: 11, y: 14 };
-  if (p.angle < -1.5) return { x: 10, y: 42 };
-  if (p.angle < 0) return { x: 13, y: 34 };
-  if (p.angle > 0) return { x: 11, y: 20 };
-  return { x: 11, y: p.land > 0 ? 21 : 23 };
 }

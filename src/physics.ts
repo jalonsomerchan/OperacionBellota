@@ -1,3 +1,4 @@
+import { boosts, timers } from "./boosts";
 export const clamp = (v: number, l: number, h: number) =>
   Math.max(l, Math.min(v, h));
 export function player(id: number) {
@@ -10,11 +11,10 @@ export function player(id: number) {
     hp: 6,
     lives: 3,
     shield: 60,
-    gun: 0,
-    ammo: 0,
-    gren: 5,
+    boost: timers(),
+    flash: 0,
     cd: 0,
-    gd: 0,
+    recharge: 0,
     ride: -1,
     duck: false,
     moving: false,
@@ -25,7 +25,6 @@ export function player(id: number) {
     stride: 0,
     hurt: 0,
     land: 0,
-    swap: 0,
   };
 }
 export type Player = ReturnType<typeof player>;
@@ -40,29 +39,35 @@ export function integrate(
   p.shield--;
   p.hurt--;
   p.cd--;
-  p.gd--;
+  p.recharge--;
+  p.flash--;
   p.land--;
   p.mount--;
-  p.swap--;
+  for (const { id } of boosts) if (p.boost[id] > 0) p.boost[id]--;
+  const pace = p.boost.speed ? 1.35 : 1;
   p.moving = !!dx;
   p.duck = !!down && !p.dy && p.ride < 0;
   if (dx) p.d = dx;
   const initialX = p.x;
   p.x = clamp(
-    p.x + dx * (p.duck ? 0.8 : p.ride === 2 ? 3.7 : 2.1),
+    p.x + dx * pace * (p.duck ? 0.8 : p.ride === 2 ? 3.7 : 2.1),
     camera + 12,
     camera + 468,
   );
   if (jump && !p.jumping && !p.dy) {
-    p.dy = -7.65;
+    p.dy = p.boost.jump ? -9.25 : -7.65;
   }
   p.jumping = !!jump;
   const prev = p.y;
   p.y += p.dy += 0.34;
   if (p.ride === 3) {
-    p.y = clamp(prev + (down ? 2 : jump || up ? -2 : 0), 62, 212);
+    p.y = clamp(prev + pace * (down ? 2 : jump || up ? -2 : 0), 62, 212);
     p.dy = 0;
   } else {
+    if (p.y < 76) {
+      p.y = 76;
+      p.dy = Math.max(0.01, p.dy);
+    }
     let landed = false;
     for (const b of platforms)
       if (

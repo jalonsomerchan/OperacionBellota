@@ -228,23 +228,24 @@ label,
   flex-direction: column;
 }
 .portrait {
-  background: url(/atlas.png) 42.857% 0/800% 700%;
+  background: url(/heroes.png) 0 0/800% 400%;
   width: 16cqw;
   height: 16cqw;
   image-rendering: pixelated;
 }
 .h1 {
-  background-position: 100% 0;
+  background-position: 0 66.667%;
 }
 .end .victory {
-  background-position-y: 16.667%;
+  background: url(/powers.png) 57.143% 0/800% 300%;
   animation: cheer 0.75s ease-out 2;
 }
 .end .defeat {
-  background: url(/actions.png) 42.857% 0 / 800% 200%;
+  background: url(/powers.png) 14.286% 0 / 800% 300%;
 }
+.end .victory.h1,
 .end .defeat.h1 {
-  background-position-y: 100%;
+  background-position-y: 50%;
 }
 @keyframes cheer {
   40% {
@@ -356,4 +357,26 @@ main.hero .h1 {
 }
 main.hero small {
   font-size: 0.94cqw;
+}
+
+.bonus-list,
+.bonus-list span {
+  display: flex;
+  align-items: center;
+}
+.bonus-list {
+  gap: 1.55cqw;
+  background: #0d0f20;
+  border-block: 1px solid #474161;
+  padding: 0.45cqw 1.4cqw;
+  font-size: 0.88cqw;
+}
+.bonus-list span {
+  gap: 0.46cqw;
+}
+.bonus-list i {
+  background-image: url(/powers.png);
+  background-size: 800% 300%;
+  width: 2.55cqw;
+  height: 2.55cqw;
 }

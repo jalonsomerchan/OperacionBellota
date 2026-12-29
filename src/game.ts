@@ -1,5 +1,6 @@
+import { boostFor, drop, duration, timers } from "./boosts";
 import { attack } from "./combat";
-import { levels, kinds, specs, events, supplies } from "./catalog";
+import { levels, kinds, events, supplies } from "./catalog";
 import { enemy, think, type Enemy } from "./ai";
 import { clamp, player, integrate, type Player } from "./physics";
 const pellet = () => ({
@@ -73,7 +74,7 @@ export class Game {
       { x: rescue * 160 + 230, y: 152, k: 14 },
     );
     this.platforms.push({ x: rescue * 160 + 180, y: 152, w: 110 });
-    const [boxes, meds, arms] = supplies[i];
+    const [boxes, meds, bonuses] = supplies[i];
     Array.from(army).forEach((c, j) => {
       const x = 260 + j * 160,
         k = kinds.indexOf(c.toLowerCase()),
@@ -87,11 +88,11 @@ export class Game {
         this.platforms.push({ x: x - 80, y, w: 80 + 20 * (j % 3) });
         this.items.push({ x: x - 38, y, k: j % 6 === 2 ? 14 : 30 });
       }
-      if (arms.includes(j))
+      if (bonuses.includes(j))
         this.items.push({
           x: x - 90,
           y: 212,
-          k: 40 + ((arms.indexOf(j) + i) % 5) + 1,
+          k: drop(bonuses.indexOf(j) + i),
         });
       if (boxes.includes(j)) this.items.push({ x, y: 212, k: 15 });
       if (meds.includes(j)) this.items.push({ x: x + 52, y: 212, k: 28 });
@@ -100,7 +101,7 @@ export class Game {
     if (i % 3 === 2)
       this.items.push(
         { x: length - 610, y: 212, k: 28 },
-        { x: length - 570, y: 212, k: 29 },
+        { x: length - 570, y: 212, k: drop(3) },
       );
     if (i % 3 === 2)
       this.enemies.push(enemy(16 + zone, length - 125, false, true));
@@ -108,6 +109,10 @@ export class Game {
       this.enemies.push(
         enemy([1, 6, 12, 11, 10, 7, 3, 9][zone], length - 125, true),
       );
+  }
+  crates = 0;
+  crateDrop() {
+    return drop(this.index + 2 + this.crates++);
   }
   say(s: string) {
     this.message = s;
@@ -177,18 +182,19 @@ export class Game {
       p.shield = 130;
       p.hurt = 0;
       p.dy = 0;
-      p.gren = 5;
+      p.boost = timers();
+      p.recharge = 0;
     }
   }
   move(p: Player, a: boolean[]) {
-    const [left, right, up, down, jump, fire, gren] = a;
+    const [left, right, up, down, jump, fire, pulse] = a;
     const dx = Number(!!right) - Number(!!left);
     if (jump && !p.jumping && !p.dy && p.ride !== 3) this.sound(3);
     integrate(p, a, this.cam, this.platforms);
     for (const o of this.items)
       if (o.k === 15 && p.y > 183 && Math.abs(p.x - o.x) < 24) {
         if (p.ride >= 0) {
-          o.k = 29;
+          o.k = this.crateDrop();
           this.burst(o.x, 195);
         } else p.x = o.x + (p.x <= o.x ? -24 : 24);
       }
@@ -198,7 +204,7 @@ export class Game {
       p.mount = 18;
       this.say("¡A PIE!");
     }
-    attack(this, p, dx, up, down, fire, gren);
+    attack(this, p, dx, up, down, fire, pulse);
     for (const o of this.items)
       if (
         Math.abs(o.x - p.x) < 23 &&
@@ -212,10 +218,11 @@ export class Game {
           this.secrets++;
           this.score += 1500;
           this.say("¡BELLOTA SECRETA! +1500");
-        } else if (k > 40) {
-          p.gun = k - 40;
-          p.ammo = specs[p.gun][3];
-          p.swap = 12;
+        }
+        const bonus = boostFor(k);
+        if (bonus) {
+          p.boost[bonus.id] = duration;
+          if (bonus.id === "rapid") p.cd = Math.min(p.cd, 4);
         }
         if (k === 14) {
           this.rescues++;
@@ -223,10 +230,6 @@ export class Game {
           this.score += 500;
         }
         if (k === 28) p.hp = 6;
-        if (k === 29) {
-          p.ammo += 30;
-          p.gren += 3;
-        }
         if (k >= 24 && k < 28) {
           for (const ally of this.players) {
             if (ally.lives <= 0) continue;
@@ -323,7 +326,7 @@ export class Game {
       if (e.k === 10)
         for (const o of this.items)
           if (o.k === 15 && Math.abs(o.x - e.x) < 20) {
-            o.k = 29;
+            o.k = this.crateDrop();
             e.x -= e.dir * 45;
             this.burst(o.x, o.y);
           }
@@ -357,7 +360,7 @@ export class Game {
           Math.abs(s.x - o.x) < (o.k === 60 ? 65 : 17) &&
           s.y > 160
         ) {
-          o.k = o.k === 60 ? 61 : 29;
+          o.k = o.k === 60 ? 61 : this.crateDrop();
           this.burst(o.x, 195);
           s.life = 0;
           break;
@@ -397,8 +400,8 @@ export class Game {
         this.rest = 255;
         this.items = [
           { x: 160, y: 212, k: 28 },
-          { x: 260, y: 212, k: 41 + (this.wave % 5) },
-          { x: 320, y: 212, k: 29 },
+          { x: 260, y: 212, k: drop(this.wave) },
+          { x: 320, y: 212, k: drop(this.wave + 2) },
         ];
         this.say("¡SUMINISTROS!");
       }

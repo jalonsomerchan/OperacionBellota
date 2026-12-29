@@ -18,12 +18,13 @@ import "@fontsource/black-ops-one/latin.css";
 import "@fontsource/press-start-2p/latin.css";
 import "./index.css";
 import { Game } from "./game";
+import { boosts } from "./boosts";
 import { heroes, levels, zones } from "./catalog";
 
 import { audio, sound } from "./audio";
 import { pressed, touch, defaults, read } from "./input";
 import { cfg, save } from "./settings";
-const actions = ["Izq", "Der", "Arriba", "Abajo", "Salto", "Fuego", "Granada"];
+const actions = ["Izq", "Der", "Arriba", "Abajo", "Salto", "Fuego", "Pulso"];
 function feedback(n: number) {
   sound(n, cfg.mute ? 0 : cfg.volume);
   if (n === 2 && cfg.rumble)
@@ -327,7 +328,7 @@ export function App() {
               >
                 ✥
               </div>
-              {["SALTO", "FUEGO", "G"].map((s, i) => (
+              {["SALTO", "FUEGO", "PULSO"].map((s, i) => (
                 <button
                   key={s}
                   onPointerDown={(e) => {
@@ -366,11 +367,21 @@ export function App() {
                     </button>
                   ))}
                 </div>
+                <div className="bonus-list" aria-label="Potenciadores">
+                  {boosts.map(({ id, name }, i) => (
+                    <span key={id}>
+                      <i
+                        style={{ backgroundPosition: (100 * i) / 7 + "% 100%" }}
+                      />
+                      {name}
+                    </span>
+                  ))}
+                </div>
                 <p>
                   J1 · WASD / Espacio / J / K{" "}
                   {mode === 1 && "　 J2 · Flechas / Num 0 / 1 / 2"}
                 </p>
-                <small>Mover y apuntar · Saltar · Disparar · Granada</small>
+                <small>Mover y apuntar · Saltar · Disparar · Pulso</small>
               </>
             )}
             {page === "map" && (

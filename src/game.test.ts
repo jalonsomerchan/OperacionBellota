@@ -1,3 +1,5 @@
+import { boosts, drop, duration } from "./boosts";
+import { carbine } from "./catalog";
 import { it, expect } from "vitest";
 import { Game } from "./game";
 import { levels } from "./catalog";
@@ -34,15 +36,62 @@ for (const hero of [0, 1])
         expect.any(Number),
       ]);
     });
-for (let id = 0; id < 2; id++)
-  for (let gun = 0; gun < 6; gun++)
-    it("disparo " + id + gun, () => {
-      const g = new Game(0, id, false, true, 0);
-      Object.assign(g.players[0], { gun, ammo: 2 });
-      g.step([[false, false, false, false, false, true]]);
-      expect(g.shots.filter((s) => s.life > 0)).toHaveLength(gun === 1 ? 5 : 1);
-      expect(g.players[0].ammo).toBe(gun ? 1 : 2);
+for (const id of [0, 1]) {
+  for (const [i, { id: key }] of boosts.entries()) {
+    it("potenciador " + key + " J" + id, () => {
+      const g = new Game(0, id, true, false, 1);
+      const [p, q] = g.players;
+      g.items = [{ x: p.x, y: p.y, k: drop(i) }];
+      g.step([]);
+      expect(p.boost[key]).toBe(duration);
+      expect(q.boost[key]).toBe(0);
+      const input = [false, true, false, false, true, true];
+      const ox = p.x;
+      g.step([input]);
+      expect(p.x - ox).toBeCloseTo(key === "speed" ? 2.835 : 2.1);
+      expect(p.dy).toBeCloseTo(key === "jump" ? -8.91 : -7.31);
+      expect(p.cd).toBe(key === "rapid" ? 4 : 8);
+      expect(g.shots[0].damage).toBe(key === "power" ? 6 : 3);
+      p.boost[key] = 1;
+      g.step([]);
+      expect(p.boost[key]).toBe(0);
     });
+  }
+  for (const ride of [-1, 0, 1, 2, 3])
+    it("misma carabina J" + id + " vehículo " + ride, () => {
+      const g = new Game(0, id, false, true, 0);
+      const p = g.players[0];
+      p.ride = ride;
+      g.rideEnd = 500;
+      g.step([[false, false, false, false, false, true]]);
+      const shots = g.shots.filter((s) => s.life > 0);
+      expect(shots).toHaveLength(1);
+      expect(shots[0].damage).toBe(carbine.damage);
+      expect(shots[0].vx).toBe(carbine.speed);
+    });
+}
+it("los cuatro efectos se combinan y repetir uno renueva solo el suyo", () => {
+  const g = new Game(0, 0, false, false, 1);
+  const p = g.players[0];
+  g.items = boosts.map((_, i) => ({ x: p.x, y: p.y, k: drop(i) }));
+  g.step([]);
+  g.items = [{ x: p.x, y: p.y, k: drop(0) }];
+  g.step([]);
+  expect(Object.values(p.boost)).toEqual([
+    duration,
+    duration - 1,
+    duration - 1,
+    duration - 1,
+  ]);
+});
+it("el pulso abre secretos y necesita recargarse", () => {
+  const g = new Game(0, 0, false, false, 1);
+  g.items = [{ x: 140, y: 212, k: 60 }];
+  for (let i = 0; i < 20; i++)
+    g.step([[false, false, false, false, false, false, true]]);
+  expect(g.items[0].k).toBe(61);
+  expect(g.players[0].recharge).toBe(carbine.pulseDelay - 19);
+});
 it("controles independientes y cámara compartida", () => {
   const g = new Game(0, 1, true, false, 1);
   g.step([
@@ -75,13 +124,11 @@ it("pierde la partida al quedarse sin vidas", () => {
   g.step([]);
   expect(g.result).toBe("Fin de partida");
 });
-it("respeta la pausa de disparo y recupera la pistola", () => {
+it("respeta la pausa de disparo con munición ilimitada", () => {
   const g = new Game(0, 0, false, false, 1);
-  const p = g.players[0];
-  p.gun = 5;
-  p.ammo = 1;
+
   g.step([[false, false, true, false, false, true]]);
-  expect(p.gun).toBe(0);
+
   expect(g.shots[0].vy).toBeLessThan(0);
   g.step([[false, false, false, false, false, true]]);
   expect(g.shots[1].life).toBe(0);

@@ -51,7 +51,7 @@ try {
               x: 240,
               y: 185,
               shield: 0,
-              gun: k < 4 ? k : Math.floor((k - 4) / 2),
+
               d: 1,
             });
             const poses = [
@@ -73,8 +73,8 @@ try {
                 { angle: -1.57 },
                 { angle: -0.785 },
                 { angle: 0.785, dy: 3 },
-                { gd: 32 },
-                { swap: 10 },
+                { flash: 2 },
+                { recharge: 150, flash: 3 },
                 { lives: 0 },
                 { ride: 0, mount: 16 },
                 { ride: 1, mount: 9 },
@@ -96,10 +96,13 @@ try {
               p,
               poses[Math.min(2, Math.floor(k / 2))][k >= 4 ? f % 6 : f],
             );
+            if (start === 4) {
+              p.flash = 3;
+              p.recharge = k >= 6 ? 150 : 0;
+            }
             if (k >= 4 && f >= 6) p.d = -1;
             if (start === 16)
               Object.assign(p, {
-                gun: 0,
                 duck: false,
                 land: 0,
                 d: 1,
@@ -158,8 +161,7 @@ try {
     ["two", [7, 7]],
     ["boss", [14, 8]],
     ["heroes", [0, 4, true]],
-    ["guns", [4, 6, true]],
-    ["heavy", [10, 6, true]],
+    ["fire", [4, 4, true]],
     ["stride", [16, 2, true]],
     ["jump", [18, 2, true]],
   ]) {

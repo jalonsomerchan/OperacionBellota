@@ -1,7 +1,8 @@
-import { gripFor } from "./animation";
-import { specs } from "./catalog";
+import { muzzle } from "./animation";
 import type { Player } from "./physics";
 import type { Game } from "./game";
+import { carbine } from "./catalog";
+
 export function attack(
   world: Game,
   p: Player,
@@ -9,34 +10,38 @@ export function attack(
   up: boolean,
   down: boolean,
   fire: boolean,
-  gren: boolean,
+  pulse: boolean,
 ) {
-  const w = p.ride >= 0 ? [5, 3, 2, 3][p.ride] : p.gun;
-  const [delay, damage, speed, , count] = specs[w];
-  p.angle = up ? (dx ? -0.785 : -1.57) : down && p.dy ? 0.785 : 0;
-  const y = p.y - (p.duck ? 12 : 22);
-  if (fire && p.cd <= 0) {
-    p.cd = delay;
-    world.sound(0);
-    const hand = p.ride < 0 && p.angle !== 0 ? gripFor(p) : null;
-    for (let j = 0; j < count; j++) {
-      let b = p.angle + (j - (count - 1) / 2) * 0.105;
-      world.shoot(
-        hand ? p.x + p.d * hand.x : p.x,
-        hand ? p.y - hand.y : y,
-        p.d * speed * Math.cos(b),
-        speed * Math.sin(b),
-        damage,
-        false,
-        0,
-        w === 5,
-      );
-    }
-    if (p.ride < 0 && w && --p.ammo <= 0) p.gun = 0;
-  }
-  if (gren && p.gd <= 0 && p.gren) {
-    p.gd = 35;
-    p.gren--;
-    world.shoot(p.x, y, p.d * 3, -4, 20, false, 0.18, true);
-  }
+  p.angle = up
+    ? dx
+      ? -Math.PI / 4
+      : -Math.PI / 2
+    : down && p.dy
+      ? Math.PI / 4
+      : 0;
+  const special = pulse && p.recharge <= 0;
+  if (!special && (!fire || p.cd > 0)) return;
+  const { rapid, power } = p.boost;
+  const { interval, damage, speed, pulseDelay, pulseDamage } = carbine;
+  p.cd = rapid ? interval / 2 : interval;
+  p.flash = 3;
+  if (special) p.recharge = pulseDelay;
+  const strength = (special ? pulseDamage : damage) * (power ? 2 : 1);
+  const vx = p.d * Math.cos(p.angle),
+    vy = Math.sin(p.angle);
+  const tip = muzzle(p);
+  // El primer paso atraviesa la boca del cañón sin saltarse obstáculos cercanos.
+  const inset = p.ride >= 0 ? 34 : 15;
+
+  world.sound(0);
+  world.shoot(
+    p.x + p.d * tip.x - vx * inset,
+    p.y - tip.y - vy * inset,
+    vx * speed,
+    vy * speed,
+    strength,
+    false,
+    0,
+    special,
+  );
 }

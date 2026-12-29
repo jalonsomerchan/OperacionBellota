@@ -20,24 +20,14 @@ export const bosses = [
 ];
 export const vehicles = ["Tanque", "Tractor", "Moto", "Helicóptero"];
 export const heroes = ["Paco Bellota", "María Cereza"];
-export const guns = [
-  "Pistola",
-  "Escopeta",
-  "Subfusil",
-  "Ametralladora",
-  "Rifle",
-  "Lanzacohetes",
-];
-export const specs = [
-  // intervalo, daño, velocidad, carga, perdigones
-  [12, 2, 6, 0, 1],
-  [27, 3, 6, 24, 5],
-  [5, 1, 7, 130, 1],
-  [7, 3, 8, 90, 1],
-  [21, 10, 10, 30, 1],
-  [34, 14, 4, 14, 1],
-];
-// Cada carácter ocupa 160 px. Mayúsculas indican veteranos.
+export const carbine = {
+  name: "Bellotera",
+  interval: 8,
+  damage: 3,
+  speed: 7,
+  pulseDelay: 150,
+  pulseDamage: 16,
+};
 const rows = [
   [
     "Arco de la Estrella",
@@ -199,7 +189,7 @@ export const events = [
   [8, 23, 6, 19],
 ];
 
-// Tramos de cajas, botiquines y arsenales. Cada línea sigue el orden del mapa.
+// Tramos de cajas, botiquines y potenciadores. Cada línea sigue el orden del mapa.
 export const supplies = [
   "3 9 15 21 27|5 13 21|0 5 10 15 20 25",
   "4 8 17 18 23 28|4 12 20|0 4 9 16 22 26",

@@ -7,14 +7,17 @@ import {
   Sprite,
   Text,
 } from "pixi.js";
-import { bosses, guns, vehicles, specs } from "./catalog";
+import { bosses, carbine, vehicles } from "./catalog";
 import {
   legsFrame,
   enemyPose,
   heroPose,
   vehiclePose,
-  gripFor,
+  muzzle,
+  heroBase,
+  powerIcon,
 } from "./animation";
+import { boosts, boostFor, duration, firstBoost } from "./boosts";
 import type { Game } from "./game";
 export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
   const app = new Application();
@@ -36,18 +39,17 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
     antialias: false,
     roundPixels: true,
   });
-  const [sheet, bg, moves, actions, decor, motion, aim] = await Promise.all(
+  const [sheet, bg, moves, decor, powers, heroes] = await Promise.all(
     [
       "atlas.png",
       "stage" + g.index + ".webp",
       "moves.png",
-      "actions.png",
       "decor.png",
-      "motion.png",
-      "aim.png",
+      "powers.png",
+      "heroes.png",
     ].map((url) => Assets.load<Texture>(url)),
   );
-  const frames = [sheet, moves, actions, decor, motion, aim].flatMap((tex) => {
+  const frames = [sheet, moves, decor, powers, heroes].flatMap((tex) => {
     tex.source.scaleMode = "nearest";
     return Array.from(
       { length: (tex.height / 128) * 8 },
@@ -74,8 +76,12 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
     );
     return frames.length - 1;
   }
-  const legs = Array.from({ length: 16 }, (_, i) => slice(224 + i, 74, 124));
-  const torsos = Array.from({ length: 8 }, (_, i) => slice(248 + i, 0, 78));
+  const legs = Array.from({ length: 16 }, (_, i) =>
+    slice(heroBase(i >> 3) + 4 + (i % 8), 74, 124),
+  );
+  const torsos = Array.from({ length: 8 }, (_, i) =>
+    slice(heroBase(i >> 2) + 12 + (i % 4), 0, 78),
+  );
   // Texturas compartidas por todos los proyectiles y destellos de la partida.
   function effect(shape: Graphics) {
     const texture = app.renderer.generateTexture({
@@ -199,8 +205,8 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
       if (!low) {
         for (let j = 0; j < 3; j++) {
           const x = 75 + j * 320 - ((c * 0.63 + g.index * 113) % 320);
-          draw(208 + g.level.zone, x, 215, 119, 119, 1, 0xd1c4b8);
-          draw(216 + g.level.zone, x + 120, 215, 52, 52, 1, 0xc0ad9a);
+          draw(192 + g.level.zone, x, 215, 119, 119, 1, 0xd1c4b8);
+          draw(200 + g.level.zone, x + 120, 215, 52, 52, 1, 0xc0ad9a);
         }
       }
       draw(-2, 240, 225, 500, 240, 1, 0x151932, 0, 0.39);
@@ -231,10 +237,18 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             label("?", o.x - c, 205, 8);
             continue;
           }
-          const w =
-            o.k < 15 ? 39 : o.k >= 24 && o.k < 28 ? 83 : o.k > 40 ? 37 : 30;
+          if (boostFor(o.k)) {
+            draw(
+              powerIcon(o.k - firstBoost),
+              o.x - c,
+              o.y - 2 + Math.sin(t / 10) * 2,
+              25,
+            );
+            continue;
+          }
+          const w = o.k < 15 ? 39 : o.k >= 24 && o.k < 28 ? 83 : 30;
           draw(
-            o.k === 61 ? 46 : o.k > 40 ? 8 + o.k : o.k + 16,
+            o.k === 61 ? 46 : o.k + 16,
             o.x - c,
             o.y + (o.k >= 28 ? Math.sin(t / 10) * 3 : 0),
             w,
@@ -278,9 +292,15 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
           continue;
         }
         const angle = Math.atan2(s.vy, s.vx);
-        const length = s.hostile ? 8 : s.blast ? 13 : 10;
+        const length = s.hostile
+          ? 8
+          : s.blast
+            ? 16
+            : s.damage > carbine.damage
+              ? 13
+              : 10;
         const height = s.hostile || s.blast ? 7 : 4;
-        const color = s.hostile ? 0xff3929 : 0xffbf18;
+        const color = s.hostile ? 0xff3929 : s.blast ? 0x5fffea : 0xffbf18;
         const core = s.hostile ? 0xffebae : 0xffffe8;
         if (!low)
           draw(
@@ -324,16 +344,33 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             0,
             vehicle.alpha,
           );
+        if (p.flash > 0 && p.lives > 0 && p.mount <= 0 && p.hurt <= 0) {
+          const tip = muzzle(p);
+          const big = p.recharge > carbine.pulseDelay - 4 || p.boost.power > 0;
+          draw(
+            flash,
+            p.x - c + p.d * tip.x,
+            p.y - tip.y,
+            big ? 19 : 13,
+            big ? 13 : 9,
+            p.d,
+            0xffffff,
+            p.angle * p.d,
+            1,
+            0.5,
+          );
+        }
         if (p.ride >= 0 && p.mount <= 0 && p.lives > 0) continue;
         const pose = heroPose(p, t);
         const alpha = p.shield > 0 && t % 6 < 3 && p.lives > 0 ? 0.6 : 1;
-        if (pose.frame >= 248 && (p.dy || p.moving)) {
-          const step = legsFrame(p) - 224;
+        const local = pose.frame - heroBase(p.id);
+        if (local >= 12 && (p.dy || p.moving)) {
+          const step = legsFrame(p) - heroBase(p.id) - 4;
           const waist = p.y - 18;
           const legHeight = p.dy ? [16, 14, 16, 18][step % 4] : 18;
           draw(
-            legs[step],
-            p.x - c + (p.id ? -2 : 0) * p.d,
+            legs[step + 8 * p.id],
+            p.x - c + 3 * p.d,
             waist,
             46,
             legHeight,
@@ -344,7 +381,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             0,
           );
           draw(
-            torsos[pose.frame - 248],
+            torsos[local - 12 + 4 * p.id],
             p.x - c,
             waist + 1,
             46,
@@ -367,48 +404,11 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             0,
             alpha,
           );
-        if (!pose.weapon) continue;
-        const w = [18, 34, 25, 36, 39, 36][p.gun];
-        const hand = gripFor(p);
-        const age = specs[p.gun][0] - p.cd;
-        const recoil = Math.max(0, 3 - Math.max(0, age));
-        const angle = p.d * (p.angle - Math.max(0, p.swap) * 0.045);
-        const cos = Math.cos(angle) * p.d,
-          sin = Math.sin(angle) * p.d;
-        const grip = w * 0.25 - recoil;
-        const centerX = p.x - c + p.d * hand.x + cos * grip;
-        const centerY = p.y - hand.y + sin * grip;
-        const barrel = w * 0.46;
-        if (p.cd > 0 && age >= 0 && age < 3)
-          draw(
-            flash,
-            centerX + cos * (barrel + 5),
-            centerY + sin * (barrel + 5),
-            16,
-            11,
-            p.d,
-            0xffffff,
-            angle,
-            alpha,
-            0.5,
-          );
-        draw(
-          48 + p.gun,
-          centerX,
-          centerY,
-          w,
-          w,
-          p.d,
-          0xffffff,
-          angle,
-          alpha,
-          [0.68, 0.85, 0.77, 0.82, 0.87, 0.85][p.gun],
-        );
       }
       if (!low)
         for (let j = 0; j < 4; j++)
           draw(
-            216 + [0, 1, 2, 3, 6, 4, 0, 7][g.level.zone],
+            200 + [0, 1, 2, 3, 6, 4, 0, 7][g.level.zone],
             j * 208 + 35 - ((c * 1.24) % 208),
             292,
             65,
@@ -419,7 +419,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
       draw(-2, 240, 33, 500, 35, 1, 0x101326, 0, 0.88);
       g.players.forEach((p, i) => {
         const x = i ? 343 : 2;
-        draw(p.id * 4 + 3, x + 14, 31, 30);
+        draw(heroBase(p.id), x + 14, 31, 30);
         label("P" + (i + 1) + " ×" + p.lives, x + 32, 7, 7, 0xffffff, false);
         for (let j = 0; j < 6; j++)
           draw(
@@ -432,17 +432,35 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             j < p.hp ? 0x65ef72 : 0x623648,
           );
         label(
-          (p.ride >= 0
-            ? vehicles[p.ride]
-            : guns[p.gun] + " " + (p.gun ? p.ammo : "∞")) +
-            " G" +
-            p.gren,
+          p.ride >= 0 ? vehicles[p.ride] : carbine.name,
           x + 32,
           26,
           6,
           0xffde55,
           false,
         );
+        const ready = 1 - Math.max(0, p.recharge) / carbine.pulseDelay;
+        label("PULSO", x + 86, 7, 5, ready === 1 ? 0x79ffff : 0xd9d3e2, false);
+        draw(-2, x + 107, 28, 32, 4, 1, 0x44405d);
+        draw(-2, x + 91 + 16 * ready, 28, 32 * ready, 4, 1, 0x56f7fc);
+        let slot = 0,
+          latest = duration - 55;
+        let notice = "",
+          noticeColor = 0;
+        boosts.forEach(({ id, color, name }, index) => {
+          const remaining = p.boost[id];
+          if (!remaining) return;
+          const bx = x + 15 + slot++ * 31;
+          draw(-2, bx, 56, 28, 22, 1, 0x101326, 0, 0.82);
+          draw(powerIcon(index), bx, 52, 16);
+          draw(-2, bx, 55, (24 * remaining) / duration, 2, 1, color);
+          if (remaining > latest) {
+            notice = name;
+            noticeColor = color;
+            latest = remaining;
+          }
+        });
+        if (notice) label(notice.toUpperCase(), x + 65, 65, 6, noticeColor);
       });
       label(String(g.score).padStart(8, "0"), 240, 10, 10);
       label(
