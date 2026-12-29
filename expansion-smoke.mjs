@@ -9,10 +9,16 @@ try {
   await p.addInitScript(() =>
     localStorage.setItem(
       "bellota",
-      JSON.stringify({ unlock: Number(location.hash.slice(1)) }),
+      JSON.stringify({
+        unlock: Number(location.hash.slice(1)),
+        completed: Array.from(
+          { length: Number(location.hash.slice(1)) },
+          (_, j) => j,
+        ),
+      }),
     ),
   );
-  for (let i = 24; i < 33; i++) {
+  for (const i of [1, 13, 22, 35, 46, 57, 68, 71, 82, 96, 108, 109]) {
     await p.goto(
       (process.env.URL || "http://localhost:4173/") + "?mission=" + i + "#" + i,
     );
@@ -22,9 +28,9 @@ try {
       .nth(i % 2)
       .click();
     await p.waitForSelector(".line button");
-    assert.equal(await p.locator(".line button").count(), 33);
+    assert.equal(await p.locator(".line button").count(), 110);
     assert.equal(await p.locator(".line button:enabled").count(), i + 1);
-    if (i === 24) await p.screenshot({ path: "/tmp/ob-map.png" });
+    if (i === 96) await p.screenshot({ path: "/tmp/ob-map.png" });
     await p.locator(".line button").nth(i).click();
     await p.waitForSelector("canvas");
     await p.waitForTimeout(500);

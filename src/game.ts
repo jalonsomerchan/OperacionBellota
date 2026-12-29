@@ -1,7 +1,7 @@
 import { firstGunner, formation, gunners } from "./barrage";
 import { boostFor, drop, duration, timers } from "./boosts";
 import { attack } from "./combat";
-import { levels, kinds, enemyId, bosses, events, supplies } from "./catalog";
+import { levels, kinds, enemyId, bosses } from "./catalog";
 import { enemy, think, type Enemy } from "./ai";
 import { clamp, player, integrate, type Player } from "./physics";
 const pellet = () => ({
@@ -48,14 +48,15 @@ export class Game {
   platforms: { x: number; y: number; w: number }[] = [];
   sound = (_n: number) => {};
   constructor(
-    i: number,
+    index: number,
     id: number,
     coop: boolean,
     survival: boolean,
     diff: number,
   ) {
-    this.index = i;
-    this.level = levels[i];
+    this.index = index;
+    this.level = levels[index];
+    const i = this.level.seed;
     this.survival = survival;
     this.diff = diff;
     this.players = [player(id)];
@@ -92,7 +93,7 @@ export class Game {
       this.next();
       return;
     }
-    const [garage, trap, secret, rescue] = events[i];
+    const [garage, trap, secret, rescue] = this.level.events;
     this.rideEnd = 260 + garage * 160 + 1050 + (i % 3) * 160;
     this.ambush = trap * 160 + 260;
     this.items.push(
@@ -100,7 +101,7 @@ export class Game {
       { x: rescue * 160 + 230, y: 152, k: 14 },
     );
     this.platforms.push({ x: rescue * 160 + 180, y: 152, w: 110 });
-    const [boxes, meds, bonuses] = supplies[i];
+    const [boxes, meds, bonuses] = this.level.supplies;
     Array.from(army).forEach((c, j) => {
       const x = 260 + j * 160,
         k = kinds.indexOf(c.toLowerCase()),
@@ -110,7 +111,7 @@ export class Game {
           this.enemies.push(
             enemy(enemyId(k), x + 55 * l, c !== c.toLowerCase()),
           );
-      const squad = formation(i, j);
+      const squad = this.level.line[j] ?? formation(i, j);
       if (squad !== "a" && j < army.length - 1) {
         const high = squad === "h" && h > 0;
         const gunner = enemy(firstGunner + zone, high ? x - 55 : x + 76);
@@ -139,17 +140,19 @@ export class Game {
       if (meds.includes(j)) this.items.push({ x: x + 52, y: 212, k: 28 });
       if (j === garage) this.items.push({ x, y: 212, k: 24 + this.level.ride });
     });
-    if (i % 3 === 2)
+    if (this.level.final)
       this.items.push(
         { x: length - 610, y: 212, k: 28 },
         { x: length - 570, y: 212, k: drop(3) },
       );
-    if (i % 3 === 2)
+    if (this.level.final)
       this.enemies.push(enemy(16 + zone, length - 125, false, true));
     else
       this.enemies.push(
         enemy(
-          [1, 6, 12, 11, 10, 7, 3, 9, 28, 30, 32][zone],
+          this.level.guard
+            ? enemyId(kinds.indexOf(this.level.guard))
+            : [1, 6, 12, 11, 10, 7, 3, 9, 28, 30, 32][zone],
           length - 125,
           true,
           false,
@@ -159,7 +162,7 @@ export class Game {
   }
   crates = 0;
   crateDrop() {
-    return drop(this.index + 2 + this.crates++);
+    return drop(this.level.seed + 2 + this.crates++);
   }
   say(s: string) {
     this.message = s;
@@ -329,7 +332,7 @@ export class Game {
         runner.y = 10 - 38 * j;
         this.enemies.push(runner);
       }
-      this.flank = lead + 780 + 100 * (this.index % 3);
+      this.flank = lead + 780 + 100 * (this.level.seed % 3);
     }
     if (this.ambush && lead >= this.ambush) {
       this.say("¡EMBOSCADA!");
@@ -337,7 +340,7 @@ export class Game {
         this.enemies.push(
           enemy(
             this.level.zone < 8
-              ? (this.index + 2 * j) % 14
+              ? (this.level.seed + 2 * j) % 14
               : enemyId(
                   14 + (this.level.zone - 8) * 2 + ((j + (this.tick % 2)) % 2),
                 ),

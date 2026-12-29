@@ -44,7 +44,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
     await Promise.all(
       [
         "atlas.png",
-        "stage" + g.index + ".webp",
+        "stage" + g.level.background + ".webp",
         "moves.png",
         "decor.png",
         "powers.png",
@@ -202,7 +202,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
       n = m = 0;
       const t = g.tick,
         c = g.cam,
-        offset = Math.floor(c * 0.22 + (g.index % 3) * 193) % 800;
+        offset = Math.floor(c * 0.22 + (g.level.seed % 10) * 193) % 800;
       app.stage.x = g.shake > 0 ? Math.round(Math.sin(t * 7) * shake * 2) : 0;
       for (let j = 0; j < 2; j++)
         draw(
@@ -211,7 +211,9 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
           225,
           802,
           240,
-          (Math.floor((c * 0.22 + (g.index % 3) * 193) / 800) + j) % 2 ? -1 : 1,
+          (Math.floor((c * 0.22 + (g.level.seed % 10) * 193) / 800) + j) % 2
+            ? -1
+            : 1,
         );
 
       const prop = 318 + 3 * (g.level.zone - 8);
@@ -238,18 +240,29 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
           );
         }
       }
-      draw(-2, 240, 225, 500, 240, 1, 0x151932, 0, 0.39);
+      const weather = g.level.weather;
+      draw(
+        -2,
+        240,
+        225,
+        500,
+        240,
+        1,
+        [0x151932, 0x54243a, 0x102349, 0x151135][weather],
+        0,
+        weather === 3 ? 0.56 : 0.39,
+      );
       if (!low)
         for (let i = 0; i < 34; i++)
           draw(
             -2,
-            (i * 133 + t * 0.42) % 480,
-            (i * 71 + t * 0.28) % 212,
-            2,
-            2,
+            (i * 133 + t * (weather === 2 ? 1.4 : 0.42)) % 480,
+            (i * 71 + t * (weather === 2 ? 4 : 0.28)) % 212,
+            weather === 2 ? 1 : 2,
+            weather === 2 ? 9 : 2,
             1,
-            0xffef99,
-            0,
+            [0xffef99, 0xff945d, 0xc0eaff, 0x8dffcd][weather],
+            weather === 2 ? -0.32 : 0,
             0.45,
           );
       draw(-2, 240, 276, 500, 66, 1, 0x292135);

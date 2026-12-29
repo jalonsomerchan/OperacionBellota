@@ -1,3 +1,4 @@
+import { migrate } from "./progress";
 import { defaults } from "./input";
 function load() {
   try {
@@ -6,9 +7,10 @@ function load() {
     return {};
   }
 }
+const stored = load() ?? {};
 export const cfg = {
   keys: defaults,
-  unlock: 0,
+
   best: 0,
   volume: 0.7,
   ambient: 0.4,
@@ -19,10 +21,12 @@ export const cfg = {
   mute: false,
   size: 1,
   touch: navigator.maxTouchPoints > 0,
-  ...load(),
+  ...stored,
+  ...migrate(stored.unlock ?? 0, stored.completed),
 } as {
   keys: string[][];
   unlock: number;
+  completed: number[];
   best: number;
   volume: number;
   ambient: number;

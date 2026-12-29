@@ -1,3 +1,5 @@
+import { itinerary } from "./itineraries";
+import { originalSlots, perWorld } from "./progress";
 import { routes, newEnemy } from "./expansion";
 export const zones = [
   "Cáceres",
@@ -158,7 +160,7 @@ const rows = [
   ],
   ...routes.map((r) => [r.name, r.army, r.path]),
 ];
-export const levels = rows.map(([name, army, path], i) => ({
+const originals = rows.map(([name, army, path], i) => ({
   name,
   army,
   path,
@@ -198,7 +200,7 @@ export function enemyId(index: number) {
   return index < 14 ? index : newEnemy + index - 14;
 }
 // Índices de tramo para vehículo, emboscada, escondite y segundo rescate.
-export const events = [
+const events = [
   [8, 14, 6, 20],
   [6, 19, 10, 26],
   [10, 17, 5, 21],
@@ -227,7 +229,7 @@ export const events = [
 ];
 
 // Tramos de cajas, botiquines y potenciadores. Cada línea sigue el orden del mapa.
-export const supplies = [
+const supplies = [
   "3 9 15 21 27|5 13 21|0 5 10 15 20 25",
   "4 8 17 18 23 28|4 12 20|0 4 9 16 22 26",
   "3 7 11 19 24|6 14 22|0 5 10 14 21 26",
@@ -254,3 +256,28 @@ export const supplies = [
   "3 9 15 21 27|5 13 21|0 5 10 15 20 25 30",
   ...routes.map((r) => r.supplies),
 ].map((line) => line.split("|").map((group) => group.split(" ").map(Number)));
+
+export const levels = zones.flatMap((_, zone) =>
+  Array.from({ length: perWorld }, (_, slot) => {
+    const original = originalSlots.indexOf(slot);
+    const source = zone * 3 + original;
+    const n = slot - originalSlots.filter((j) => j < slot).length;
+    const level =
+      original >= 0
+        ? {
+            ...originals[source],
+            background: source,
+            weather: 0,
+            guard: "",
+            line: "",
+            events: events[source],
+            supplies: supplies[source],
+          }
+        : itinerary(zone, n);
+    return {
+      ...level,
+      seed: original >= 0 ? source : 33 + 7 * zone + n,
+      final: slot === perWorld - 1,
+    };
+  }),
+);

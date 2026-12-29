@@ -1,3 +1,4 @@
+import { perWorld } from "./progress";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -89,7 +90,8 @@ export function App() {
       frame = 0,
       dispose = () => {};
     const next = new Image();
-    next.src = "stage" + ((game.index + 1) % levels.length) + ".webp";
+    next.src =
+      "stage" + levels[(game.index + 1) % levels.length].background + ".webp";
     import("./render")
       .then(({ renderer }) =>
         closed || !host.current ? null : renderer(host.current, game, cfg.low),
@@ -124,8 +126,11 @@ export function App() {
             track("game_end", details);
             if (won && !game!.survival) track("level_complete", details);
             if (game!.survival) cfg.best = Math.max(cfg.best, game!.score);
-            else if (game!.result === "Misión cumplida")
+            else if (game!.result === "Misión cumplida") {
               cfg.unlock = Math.max(cfg.unlock, game!.index + 1);
+              if (!cfg.completed.includes(game!.index))
+                cfg.completed.push(game!.index);
+            }
             save();
             go("end");
             return;
@@ -147,8 +152,12 @@ export function App() {
           ".panel button:not(:disabled), .panel input",
         ),
       );
+    const pending =
+      cfg.unlock >= levels.length
+        ? levels.findIndex((_, i) => !cfg.completed.includes(i))
+        : cfg.unlock;
     const initial =
-      page === "map" ? Math.min(cfg.unlock, levels.length - 1) : 0;
+      page === "map" ? (pending < 0 ? levels.length - 1 : pending) : 0;
     buttons()[initial]?.focus({ preventScroll: true });
     function key(e: KeyboardEvent) {
       if (binding >= 0) {
@@ -177,6 +186,21 @@ export function App() {
         j = b.indexOf(document.activeElement as HTMLButtonElement);
       if (e.code.startsWith("Arrow")) {
         e.preventDefault();
+        if (
+          page === "map" &&
+          (e.code === "ArrowDown" || e.code === "ArrowUp")
+        ) {
+          const back = b.length - 1;
+          const down = e.code === "ArrowDown";
+          const lastRow = Math.floor((back - 1) / perWorld);
+          let next = back;
+          if (j === back) next = down ? 0 : back - 1;
+          else if (down && Math.floor(j / perWorld) < lastRow)
+            next = Math.min(back - 1, j + perWorld);
+          else if (!down && j >= perWorld) next = j - perWorld;
+          b[next]?.focus();
+          return;
+        }
         b[
           (j +
             (["ArrowUp", "ArrowLeft"].includes(e.code) ? -1 : 1) +
@@ -408,7 +432,7 @@ export function App() {
             {page === "map" && (
               <>
                 <h2>
-                  Extremadura · {cfg.unlock}/{levels.length}
+                  Extremadura · {cfg.completed.length}/{levels.length}
                 </h2>
                 <div className="mapgrid">
                   <svg viewBox="0 0 170 210">
@@ -436,9 +460,9 @@ export function App() {
                         x={x}
                         y={y}
                         fill={
-                          Math.floor(zone / 3) === i
+                          Math.floor(zone / perWorld) === i
                             ? "#ff9d38"
-                            : cfg.unlock >= i * 3
+                            : cfg.unlock >= i * perWorld
                               ? "gold"
                               : "white"
                         }
@@ -452,20 +476,20 @@ export function App() {
                     {zones.map((s, i) => (
                       <div className="line" key={s}>
                         {i + 1}. {s}
-                        {[0, 1, 2].map((j) => {
-                          const k = i * 3 + j;
+                        {Array.from({ length: perWorld }, (_, j) => {
+                          const k = i * perWorld + j;
                           return (
                             <button
                               key={k}
                               disabled={cfg.unlock < k}
-                              aria-label={levels[k].name}
+                              aria-label={`${i + 1}-${j + 1} ${levels[k].name}`}
                               title={levels[k].name}
                               onFocus={() => select(k)}
                               onClick={() => start(k)}
                             >
                               {cfg.unlock < k ? (
                                 <Lock />
-                              ) : cfg.unlock > k ? (
+                              ) : cfg.completed.includes(k) ? (
                                 <Check />
                               ) : (
                                 j + 1
@@ -477,7 +501,10 @@ export function App() {
                     ))}
                   </div>
                 </div>
-                <p>{levels[zone]?.name}</p>
+                <p>
+                  {Math.floor(zone / perWorld) + 1}-{(zone % perWorld) + 1} ·{" "}
+                  {levels[zone]?.name}
+                </p>
               </>
             )}
             {page === "waves" && (
@@ -490,7 +517,7 @@ export function App() {
                 <button onClick={() => select((zone + 1) % zones.length)}>
                   {zones[zone % zones.length]}
                 </button>
-                <button onClick={() => start((zone % zones.length) * 3)}>
+                <button onClick={() => start((zone % zones.length) * perWorld)}>
                   Empezar
                 </button>
               </>
@@ -573,7 +600,7 @@ export function App() {
             {page === "end" && game && (
               <>
                 <h2>
-                  {win && game.index === levels.length - 1
+                  {win && cfg.completed.length === levels.length
                     ? "¡Extremadura libre!"
                     : game.result}
                 </h2>

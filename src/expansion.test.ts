@@ -28,7 +28,7 @@ for (let k = 24; k <= 32; k++)
   });
 for (let zone = 8; zone < 11; zone++)
   it("jefe regional de supervivencia " + zone, () => {
-    const g = new Game(zone * 3, 0, false, true, 1);
+    const g = new Game(zone * 10, 0, false, true, 1);
     g.wave = 4;
     g.next();
     expect(g.enemies.some((e) => e.boss && e.k === 16 + zone)).toBe(true);

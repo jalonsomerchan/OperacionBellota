@@ -17,7 +17,7 @@ for (const [zone, [name]] of gunners.entries())
     }
     expect(shots).toBeGreaterThan(0);
   });
-it("refuerzos activos en las 33 misiones", () => {
+it("refuerzos activos en las 110 misiones", () => {
   for (const [i, l] of levels.entries()) {
     const g = new Game(i, 0, false, false, 1);
     const count = g.enemies.filter((e) => e.k === firstGunner + l.zone).length;
