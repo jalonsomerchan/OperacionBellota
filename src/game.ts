@@ -1,3 +1,4 @@
+import { firstGunner, formation, gunners } from "./barrage";
 import { boostFor, drop, duration, timers } from "./boosts";
 import { attack } from "./combat";
 import { levels, kinds, enemyId, bosses, events, supplies } from "./catalog";
@@ -14,6 +15,8 @@ const pellet = () => ({
   blast: false,
   hostile: false,
   fx: false,
+  ammo: -1,
+  bounces: 0,
 });
 export class Game {
   level = levels[0];
@@ -31,6 +34,7 @@ export class Game {
   save = 0;
   secrets = 0;
   rideEnd = 0;
+  flank = 565;
   ambush = 0;
   rescues = 0;
   shake = 0;
@@ -106,6 +110,19 @@ export class Game {
           this.enemies.push(
             enemy(enemyId(k), x + 55 * l, c !== c.toLowerCase()),
           );
+      const squad = formation(i, j);
+      if (squad !== "a" && j < army.length - 1) {
+        const high = squad === "h" && h > 0;
+        const gunner = enemy(firstGunner + zone, high ? x - 55 : x + 76);
+        if (high) gunner.y -= h * 30;
+        else if (h >= 2 && (j + i) % 3 === 0) {
+          const guard = enemy(firstGunner + zone, x - 52);
+          guard.y -= h * 30;
+          this.enemies.push(guard);
+        }
+        this.enemies.push(gunner);
+        if (squad === "d") this.enemies.push(enemy(firstGunner + zone, x - 42));
+      }
       if (h) {
         const y = 212 - h * 30;
         if (h >= 3) this.platforms.push({ x: x - 145, y: 152, w: 63 });
@@ -170,6 +187,7 @@ export class Game {
     g = 0,
     blast = false,
     fx = false,
+    ammo = -1,
   ) {
     const b = this.shots.find((b) => b.life <= 0);
     if (b)
@@ -183,6 +201,8 @@ export class Game {
         g,
         blast,
         fx,
+        ammo,
+        bounces: gunners[ammo]?.[4] === "bounce" ? 2 : 0,
         life: fx ? 18 : hostile ? 220 : 100,
       });
   }
@@ -293,6 +313,22 @@ export class Game {
       end = this.survival ? 480 : this.level.length;
     this.cam = clamp(lead - 180, 0, end - 480);
     live.forEach((p) => (p.x = Math.max(this.cam + 12, p.x)));
+    if (!this.survival && lead >= this.flank && lead < end - 600) {
+      const backup = enemy(firstGunner + this.level.zone, this.cam + 12);
+      backup.delay = 76;
+      this.enemies.push(backup);
+      for (let j = 0; j < 3 + this.diff; j++) {
+        const runner = enemy(
+          firstGunner + this.level.zone,
+          this.cam + 465 - 42 * j,
+        );
+        runner.delay = 60 - j * 7;
+        runner.dropping = true;
+        runner.y = 10 - 38 * j;
+        this.enemies.push(runner);
+      }
+      this.flank = lead + 780 + 100 * (this.index % 3);
+    }
     if (this.ambush && lead >= this.ambush) {
       this.say("¡EMBOSCADA!");
       for (let j = 0; j < 3; j++)
@@ -322,9 +358,12 @@ export class Game {
       this.pending--;
       this.enemies.push(
         enemy(
-          enemyId(
-            (this.wave * 3 + this.pending * 7 + this.level.zone) % kinds.length,
-          ),
+          this.pending % 3 === 0
+            ? firstGunner + this.level.zone
+            : enemyId(
+                (this.wave * 3 + this.pending * 7 + this.level.zone) %
+                  kinds.length,
+              ),
           lead > 240 ? 18 : 462,
           this.wave > 3 && this.pending % 4 === 0,
         ),
@@ -347,7 +386,18 @@ export class Game {
         this.diff +
           (this.survival ? Math.min(4, Math.floor(this.wave / 4)) : 0),
         (vx, vy, g) =>
-          this.shoot(e.x, e.y - (e.boss ? 45 : 20), vx, vy, 1, true, g),
+          this.shoot(
+            e.x,
+            e.y - (e.boss ? 45 : 20),
+            vx,
+            vy,
+            1,
+            true,
+            g,
+            false,
+            false,
+            e.k >= firstGunner ? e.k - firstGunner : -1,
+          ),
       );
       e.state = state;
       if (!this.survival && e.elite && e.x > end - 340)
@@ -381,7 +431,13 @@ export class Game {
         s.life = 0;
         continue;
       }
-      if (s.y >= 214) s.life = 0;
+      if (s.y >= 214) {
+        if (s.bounces > 0) {
+          s.y = 209;
+          s.vy = -2.65;
+          s.bounces--;
+        } else s.life = 0;
+      }
       if (s.hostile) {
         for (const p of live)
           if (

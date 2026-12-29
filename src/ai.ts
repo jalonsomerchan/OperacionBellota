@@ -1,12 +1,16 @@
+import { firstGunner, barrage } from "./barrage";
 import { regionalAI } from "./regionalAI";
 import { newBoss, newEnemy, regionalEnemies } from "./expansion";
 export function enemy(k: number, x: number, elite = false, boss = false) {
   const extra = regionalEnemies[k - newEnemy];
   const air = extra?.air ?? [3, 12, 18, 22, 24].includes(k);
-  const hp = boss
-    ? 105 + (k - 16) * 10
-    : (elite ? 12 : 0) +
-      (extra?.hp ?? [4, 10, 5, 4, 5, 7, 9, 4, 4, 5, 11, 7, 4, 2][k]);
+  const hp =
+    k >= firstGunner
+      ? 3
+      : boss
+        ? 105 + (k - 16) * 10
+        : (elite ? 12 : 0) +
+          (extra?.hp ?? [4, 10, 5, 4, 5, 7, 9, 4, 4, 5, 11, 7, 4, 2][k]);
   return {
     state: "idle",
     k,
@@ -17,6 +21,8 @@ export function enemy(k: number, x: number, elite = false, boss = false) {
     elite,
     boss,
     time: 0,
+    dropping: false,
+    delay: (Math.abs(Math.round(x * 7)) % 34) + 33,
     hit: 0,
     dir: -1,
     turn: 0,
@@ -45,6 +51,7 @@ export function think(
     return "warn";
   }
   if (boss && t < 32) return "idle";
+  if (k >= firstGunner) return barrage(e, x, y, diff, fire);
   if (k >= newBoss) return regionalAI(e, x, y, diff, fire);
   const period = Math.max(
     65,

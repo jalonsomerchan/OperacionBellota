@@ -53,3 +53,9 @@ Con el servidor de desarrollo abierto y Playwright instalado, ejecuta `node revi
 ## Analítica anónima
 
 Analítica de uso: AlonApi contabiliza aperturas y acciones de juego, navegador y tipo de dispositivo de forma agregada. No utiliza cookies de analítica ni guarda IP, User-Agent completo ni identificadores personales. Respeta las preferencias DNT y GPC. Se envían únicamente eventos y valores numéricos de juego al API central, sin credenciales ni datos de cuenta. Solo en el dominio HTTPS de producción; errores de red nunca bloquean la partida. No se estiman visitantes únicos.
+
+### Tiradores y refuerzos
+
+En `src/barrage.ts` cada zona tiene un tirador con su proyectil, cadencia, velocidad y patrón de tiro. Cada misión usa una secuencia de formaciones que se repite por tramos de 160 px. La letra r añade un tirador de suelo, h aprovecha una plataforma, d crea una pareja y a deja un descanso. El motor añade centinelas, paracaidistas y refuerzos por la retaguardia en `src/game.ts`.
+
+Para reconstruir `public/shooters.png` ejecuta `node art/shooters.mjs` con Chromium de Playwright instalado. El atlas empieza en el índice 328 y agrupa seis poses por tirador, seguidas de la munición de cada zona y el paracaídas. Las pruebas de `src/barrage.test.ts` verifican los avisos, el fuego enemigo y la presencia simultánea de enemigos al avanzar disparando en dificultad normal.

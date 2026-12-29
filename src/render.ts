@@ -1,3 +1,4 @@
+import { gunners, gunnerAtlas } from "./barrage";
 import {
   Application,
   Assets,
@@ -39,35 +40,43 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
     antialias: false,
     roundPixels: true,
   });
-  const [sheet, bg, moves, decor, powers, heroes, frontier] = await Promise.all(
-    [
-      "atlas.png",
-      "stage" + g.index + ".webp",
-      "moves.png",
-      "decor.png",
-      "powers.png",
-      "heroes.png",
-      "frontier.png",
-    ].map((url) => Assets.load<Texture>(url)),
-  );
-  const frames = [sheet, moves, decor, powers, heroes, frontier].flatMap(
-    (tex) => {
-      tex.source.scaleMode = "nearest";
-      return Array.from(
-        { length: (tex.height / 128) * 8 },
-        (_, i) =>
-          new Texture({
-            source: tex.source,
-            frame: new Rectangle(
-              (i % 8) * 128,
-              Math.floor(i / 8) * 128,
-              128,
-              128,
-            ),
-          }),
-      );
-    },
-  );
+  const [sheet, bg, moves, decor, powers, heroes, frontier, shooters] =
+    await Promise.all(
+      [
+        "atlas.png",
+        "stage" + g.index + ".webp",
+        "moves.png",
+        "decor.png",
+        "powers.png",
+        "heroes.png",
+        "frontier.png",
+        "shooters.png",
+      ].map((url) => Assets.load<Texture>(url)),
+    );
+  const frames = [
+    sheet,
+    moves,
+    decor,
+    powers,
+    heroes,
+    frontier,
+    shooters,
+  ].flatMap((tex) => {
+    tex.source.scaleMode = "nearest";
+    return Array.from(
+      { length: (tex.height / 128) * 8 },
+      (_, i) =>
+        new Texture({
+          source: tex.source,
+          frame: new Rectangle(
+            (i % 8) * 128,
+            Math.floor(i / 8) * 128,
+            128,
+            128,
+          ),
+        }),
+    );
+  });
   // El mismo paso o salto se mantiene al cambiar de dirección de tiro.
   function slice(frame: number, top: number, bottom: number) {
     const { source, frame: box } = frames[frame];
@@ -278,6 +287,8 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
         const x = e.x - c;
         if (x < -70 || x > 550) continue;
         const pose = enemyPose(e);
+        if (e.dropping && !e.dead)
+          draw(gunnerAtlas + gunners.length * 7, x, e.y - 30, 44, 40);
         draw(
           pose.frame,
           pose.x - c,
@@ -312,6 +323,22 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
           continue;
         }
         const angle = Math.atan2(s.vy, s.vx);
+        if (s.ammo >= 0) {
+          const spear = s.ammo === 1;
+          draw(
+            gunnerAtlas + gunners.length * 6 + s.ammo,
+            x,
+            s.y,
+            spear ? 27 : 13,
+            spear ? 16 : 13,
+            1,
+            0xffffff,
+            angle,
+            1,
+            0.5,
+          );
+          continue;
+        }
         const length = s.hostile
           ? 8
           : s.blast

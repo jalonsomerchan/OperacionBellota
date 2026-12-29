@@ -1,3 +1,4 @@
+import { firstGunner, gunnerAtlas } from "./barrage";
 import { newBoss, regionalRow } from "./expansion";
 import { carbine } from "./catalog";
 import type { Enemy } from "./ai";
@@ -35,6 +36,7 @@ const strips: readonly Strip[] = [
   [[98,3],[105,3],[95,2],[139,24],[102,0],[113,0]],
 ];
 export function enemyPose(e: Enemy) {
+  const gunner = e.k >= firstGunner;
   const expanded = e.k >= newBoss;
   const row = expanded ? regionalRow(e.k) : e.boss ? e.k - 2 : e.k;
   const attacking = e.state === "attack";
@@ -50,9 +52,11 @@ export function enemyPose(e: Enemy) {
           : e.state === "walk" || e.air
             ? Math.floor(e.time / (e.air ? 8 : 11)) % 2
             : 0;
-  const [size, shift] = expanded
-    ? [[43, 52, 101, 49, 53, 112, 47, 45, 103][row], 0]
-    : strips[row][frame];
+  const [size, shift] = gunner
+    ? [49, 0]
+    : expanded
+      ? [[43, 52, 101, 49, 53, 112, 47, 45, 103][row], 0]
+      : strips[row][frame];
   const scale = e.elite ? 1.25 : 1;
   const age = e.dead ? 22 - e.dead : 0;
   const drop = e.dead ? Math.min(212 - e.y, age * age * 0.45) : 0;
@@ -62,7 +66,9 @@ export function enemyPose(e: Enemy) {
       ? -1
       : 0;
   return {
-    frame: (expanded ? 264 : 56) + row * 6 + frame,
+    frame: gunner
+      ? gunnerAtlas + (e.k - firstGunner) * 6 + frame
+      : (expanded ? 264 : 56) + row * 6 + frame,
     size: size * scale,
     x: e.x + e.dir * shift * scale,
     y:
