@@ -39,7 +39,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
     antialias: false,
     roundPixels: true,
   });
-  const [sheet, bg, moves, decor, powers, heroes] = await Promise.all(
+  const [sheet, bg, moves, decor, powers, heroes, frontier] = await Promise.all(
     [
       "atlas.png",
       "stage" + g.index + ".webp",
@@ -47,24 +47,27 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
       "decor.png",
       "powers.png",
       "heroes.png",
+      "frontier.png",
     ].map((url) => Assets.load<Texture>(url)),
   );
-  const frames = [sheet, moves, decor, powers, heroes].flatMap((tex) => {
-    tex.source.scaleMode = "nearest";
-    return Array.from(
-      { length: (tex.height / 128) * 8 },
-      (_, i) =>
-        new Texture({
-          source: tex.source,
-          frame: new Rectangle(
-            (i % 8) * 128,
-            Math.floor(i / 8) * 128,
-            128,
-            128,
-          ),
-        }),
-    );
-  });
+  const frames = [sheet, moves, decor, powers, heroes, frontier].flatMap(
+    (tex) => {
+      tex.source.scaleMode = "nearest";
+      return Array.from(
+        { length: (tex.height / 128) * 8 },
+        (_, i) =>
+          new Texture({
+            source: tex.source,
+            frame: new Rectangle(
+              (i % 8) * 128,
+              Math.floor(i / 8) * 128,
+              128,
+              128,
+            ),
+          }),
+      );
+    },
+  );
   // El mismo paso o salto se mantiene al cambiar de dirección de tiro.
   function slice(frame: number, top: number, bottom: number) {
     const { source, frame: box } = frames[frame];
@@ -202,11 +205,28 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
           (Math.floor((c * 0.22 + (g.index % 3) * 193) / 800) + j) % 2 ? -1 : 1,
         );
 
+      const prop = 318 + 3 * (g.level.zone - 8);
       if (!low) {
         for (let j = 0; j < 3; j++) {
           const x = 75 + j * 320 - ((c * 0.63 + g.index * 113) % 320);
-          draw(192 + g.level.zone, x, 215, 119, 119, 1, 0xd1c4b8);
-          draw(200 + g.level.zone, x + 120, 215, 52, 52, 1, 0xc0ad9a);
+          draw(
+            g.level.zone >= 8 ? prop : 192 + g.level.zone,
+            x,
+            215,
+            119,
+            119,
+            1,
+            0xd1c4b8,
+          );
+          draw(
+            g.level.zone >= 8 ? prop + 1 : 200 + g.level.zone,
+            x + 120,
+            215,
+            52,
+            52,
+            1,
+            0xc0ad9a,
+          );
         }
       }
       draw(-2, 240, 225, 500, 240, 1, 0x151932, 0, 0.39);
@@ -408,7 +428,9 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
       if (!low)
         for (let j = 0; j < 4; j++)
           draw(
-            200 + [0, 1, 2, 3, 6, 4, 0, 7][g.level.zone],
+            g.level.zone >= 8
+              ? prop + 2
+              : 200 + [0, 1, 2, 3, 6, 4, 0, 7][g.level.zone],
             j * 208 + 35 - ((c * 1.24) % 208),
             292,
             65,

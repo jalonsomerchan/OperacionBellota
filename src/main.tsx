@@ -72,8 +72,14 @@ export function App() {
   function start(i: number) {
     const run = new Game(i, id, mode === 1, mode === 2, diff);
     run.sound = feedback;
-    track("game_start", { mode: "normal", ...(run.survival ? {} : { level: i + 1 }) });
-    track(mode === 2 ? "mode_endless" : mode === 1 ? "mode_local" : "mode_solo", { mode: "normal" });
+    track("game_start", {
+      mode: "normal",
+      ...(run.survival ? {} : { level: i + 1 }),
+    });
+    track(
+      mode === 2 ? "mode_endless" : mode === 1 ? "mode_local" : "mode_solo",
+      { mode: "normal" },
+    );
     play(run);
     go("play");
   }
@@ -81,7 +87,7 @@ export function App() {
     if (!game) return;
     let closed = false,
       frame = 0,
-      dispose = () => { };
+      dispose = () => {};
     const next = new Image();
     next.src = "stage" + ((game.index + 1) % levels.length) + ".webp";
     import("./render")
@@ -108,7 +114,13 @@ export function App() {
           if (!paused.current) r!.paint(cfg.shake, cfg.low);
           if (game!.result) {
             const won = game!.result === "Misión cumplida";
-            const details = { mode: "normal" as const, outcome: won ? "win" as const : "loss" as const, score: game!.score, duration_ms: game!.tick * 1000 / 60, ...(game!.survival ? {} : { level: game!.index + 1 }) };
+            const details = {
+              mode: "normal" as const,
+              outcome: won ? ("win" as const) : ("loss" as const),
+              score: game!.score,
+              duration_ms: (game!.tick * 1000) / 60,
+              ...(game!.survival ? {} : { level: game!.index + 1 }),
+            };
             track("game_end", details);
             if (won && !game!.survival) track("level_complete", details);
             if (game!.survival) cfg.best = Math.max(cfg.best, game!.score);
@@ -135,7 +147,9 @@ export function App() {
           ".panel button:not(:disabled), .panel input",
         ),
       );
-    buttons()[0]?.focus({ preventScroll: true });
+    const initial =
+      page === "map" ? Math.min(cfg.unlock, levels.length - 1) : 0;
+    buttons()[initial]?.focus({ preventScroll: true });
     function key(e: KeyboardEvent) {
       if (binding >= 0) {
         e.preventDefault();
@@ -167,7 +181,7 @@ export function App() {
           (j +
             (["ArrowUp", "ArrowLeft"].includes(e.code) ? -1 : 1) +
             b.length) %
-          b.length
+            b.length
         ]?.focus();
       }
     }
@@ -393,7 +407,9 @@ export function App() {
             )}
             {page === "map" && (
               <>
-                <h2>Extremadura · {cfg.unlock}/24</h2>
+                <h2>
+                  Extremadura · {cfg.unlock}/{levels.length}
+                </h2>
                 <div className="mapgrid">
                   <svg viewBox="0 0 170 210">
                     <path
@@ -411,12 +427,21 @@ export function App() {
                       [102, 87],
                       [26, 129],
                       [76, 159],
+                      [65, 32],
+                      [50, 52],
+                      [118, 113],
                     ].map(([x, y], i) => (
                       <text
                         key={i}
                         x={x}
                         y={y}
-                        fill={cfg.unlock >= i * 3 ? "gold" : "white"}
+                        fill={
+                          Math.floor(zone / 3) === i
+                            ? "#ff9d38"
+                            : cfg.unlock >= i * 3
+                              ? "gold"
+                              : "white"
+                        }
                         fontSize="12"
                       >
                         {i + 1}
@@ -433,6 +458,7 @@ export function App() {
                             <button
                               key={k}
                               disabled={cfg.unlock < k}
+                              aria-label={levels[k].name}
                               title={levels[k].name}
                               onFocus={() => select(k)}
                               onClick={() => start(k)}
@@ -461,10 +487,12 @@ export function App() {
                 <button onClick={() => difficulty((diff + 1) % 3)}>
                   {["Fácil", "Normal", "Difícil"][diff]}
                 </button>
-                <button onClick={() => select((zone + 1) % 8)}>
-                  {zones[zone % 8]}
+                <button onClick={() => select((zone + 1) % zones.length)}>
+                  {zones[zone % zones.length]}
                 </button>
-                <button onClick={() => start((zone % 8) * 3)}>Empezar</button>
+                <button onClick={() => start((zone % zones.length) * 3)}>
+                  Empezar
+                </button>
               </>
             )}
             {page === "pause" && (
@@ -478,7 +506,15 @@ export function App() {
             {page === "settings" && (
               <>
                 <h2>Ajustes</h2>
-                <p><small>Analítica de uso: AlonApi contabiliza aperturas y acciones de juego, navegador y tipo de dispositivo de forma agregada. No utiliza cookies de analítica ni guarda IP, User-Agent completo ni identificadores personales. Respeta las preferencias DNT y GPC.</small></p>
+                <p>
+                  <small>
+                    Analítica de uso: AlonApi contabiliza aperturas y acciones
+                    de juego, navegador y tipo de dispositivo de forma agregada.
+                    No utiliza cookies de analítica ni guarda IP, User-Agent
+                    completo ni identificadores personales. Respeta las
+                    preferencias DNT y GPC.
+                  </small>
+                </p>
                 {(["volume", "ambient", "shake", "sens", "size"] as const).map(
                   (k, i) => (
                     <label key={k}>
@@ -537,7 +573,7 @@ export function App() {
             {page === "end" && game && (
               <>
                 <h2>
-                  {win && game.index === 23
+                  {win && game.index === levels.length - 1
                     ? "¡Extremadura libre!"
                     : game.result}
                 </h2>
@@ -550,12 +586,12 @@ export function App() {
                 <p>
                   {game.survival
                     ? "Oleadas superadas " +
-                    (game.wave - 1 + Number(!!game.rest)) +
-                    " · Récord " +
-                    cfg.best
+                      (game.wave - 1 + Number(!!game.rest)) +
+                      " · Récord " +
+                      cfg.best
                     : "Vecinos " + game.rescues + " · Secretos " + game.secrets}
                 </p>
-                {win && game.index < 23 && (
+                {win && game.index < levels.length - 1 && (
                   <button onClick={() => start(game.index + 1)}>
                     Siguiente misión
                   </button>

@@ -1,6 +1,6 @@
 # Operación Bellota
 
-Arcade lateral para uno o dos jugadores. Paco Bellota y María Cereza recorren ocho zonas de Extremadura. Cada tercera misión termina con un jefe. Al completar una misión se desbloquea la siguiente. Supervivencia tiene su propio récord.
+Arcade lateral para uno o dos jugadores. Paco Bellota y María Cereza recorren once zonas de Extremadura. Cada tercera misión termina con un jefe. Al completar una misión se desbloquea la siguiente. Supervivencia tiene su propio récord.
 
 ## Ejecución
 
@@ -26,13 +26,14 @@ Ambos protagonistas usan la Bellotera con munición ilimitada. El pulso de la mi
 
 - En `src/catalog.ts`, cada fila de campaña tiene nombre, secuencia de enemigos y alturas. Cada símbolo corresponde a 160 píxeles desde x=260. Un punto deja espacio libre y las mayúsculas crean veteranos. Sigue el orden de `kinds` para los índices de IA. La altura 0 omite la plataforma y 1–4 suben en pasos de 30 píxeles.
 - En el mismo índice añade el vehículo, la fila de `events` con los tramos de garaje, emboscada, secreto y rescate, y la de `supplies` con cajas, botiquines y potenciadores separados por barras verticales. Añade la panorámica en public/stageN.webp, con N desde cero. El mapa agrupa de tres en tres. Ampliar la región requiere adaptar también el SVG y el final en main.tsx.
-- `src/ai.ts` contiene las estadísticas y la preparación, desplazamiento y ataque de cada tipo. En public/moves.png hay seis poses consecutivas por tipo en orden de lectura, con los jefes al final. Las celdas son de 128 × 128, ocho por fila, con el apoyo a 124 px. Los índices globales de render.ts comienzan en 0 para atlas, 56 para moves, 192 para decor, 208 para powers y 232 para heroes. Actualiza esos desplazamientos al ampliar un atlas.
+- Las misiones 25–33 recorren Las Hurdes, Plasencia y La Siberia. Se desbloquean después de La dehesa. Las tres zonas están disponibles directamente en Supervivencia. Para ampliar el catálogo, añade rutas de tres en tres en `src/expansion.ts`, registra las zonas y los jefes en `src/catalog.ts` y asigna los patrones en `src/regionalAI.ts`. En frontier.png las primeras 54 celdas contienen seis poses por enemigo y las nueve siguientes corresponden al decorado.
+- `src/ai.ts` contiene las estadísticas y la preparación, desplazamiento y ataque de cada tipo. En public/moves.png hay seis poses consecutivas por tipo en orden de lectura, con los jefes al final. Las celdas son de 128 × 128, ocho por fila, con el apoyo a 124 px. Los índices globales de render.ts comienzan en 0 para atlas, 56 para moves, 192 para decor, 208 para powers, 232 para heroes y 264 para frontier. Actualiza esos desplazamientos al ampliar un atlas.
 - Ajusta la carabina en carbine de src/catalog.ts y los potenciadores en src/boosts.ts. El efecto se aplica en physics.ts y combat.ts. Los personajes llevan el arma integrada en heroes.png y powers.png.
 - La simulación se ejecuta a 60 pasos por segundo. La zona lógica mide 480 × 270. PixiJS ajusta el lienzo hasta 1920 × 1080 según la pantalla, con un máximo de 960 × 540 en bajo consumo. Los efectos y ambiente se sintetizan en audio.ts.
 
 ## Comprobaciones
 
-Ejecuta `npm run lint`, `npm test` y `npm run build`. Las pruebas de Vitest recorren las 24 misiones con ambos personajes mediante entradas simuladas en dificultad normal. Cubren disparos, cooperativo básico, oleadas y límites de entidades. No miden la calidad artística, todas las posibles colisiones ni el rendimiento de la GPU.
+Ejecuta `npm run lint`, `npm test` y `npm run build`. Las pruebas de Vitest recorren las 33 misiones con ambos personajes mediante entradas simuladas en dificultad normal. Cubren disparos, cooperativo básico, oleadas y límites de entidades. No miden la calidad artística, todas las posibles colisiones ni el rendimiento de la GPU.
 
 Con Chromium de Playwright instalado y preview activo, ejecuta `npm run smoke` en otra terminal. Para un puerto distinto usa por ejemplo `URL=http://localhost:4217 npm run smoke`. La prueba usa teclado, Gamepad API simulado, eventos táctiles, cambio de tamaño, almacenamiento y desconexión. La cifra de FPS mide callbacks del navegador durante una muestra breve. Queda por validar en dispositivos físicos, incluida la vibración.
 

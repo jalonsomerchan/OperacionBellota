@@ -1,3 +1,4 @@
+import { routes, newEnemy } from "./expansion";
 export const zones = [
   "Cáceres",
   "Mérida",
@@ -7,6 +8,9 @@ export const zones = [
   "Trujillo",
   "Badajoz",
   "La dehesa",
+  "Las Hurdes",
+  "Plasencia",
+  "La Siberia",
 ];
 export const bosses = [
   "General Jamón",
@@ -17,6 +21,9 @@ export const bosses = [
   "Abuelo Mayor",
   "Cigüeñator",
   "La Madre del Rebaño",
+  "Reina Melosa",
+  "Don Tic Tac",
+  "Siluro Voltios",
 ];
 export const vehicles = ["Tanque", "Tractor", "Moto", "Helicóptero"];
 export const heroes = ["Paco Bellota", "María Cereza"];
@@ -149,6 +156,7 @@ const rows = [
     "pildcoBfvxshGibovxCdioSbgfiOvpiboo",
     "0123432101230432101234342101234321",
   ],
+  ...routes.map((r) => [r.name, r.army, r.path]),
 ];
 export const levels = rows.map(([name, army, path], i) => ({
   name,
@@ -157,10 +165,38 @@ export const levels = rows.map(([name, army, path], i) => ({
   zone: Math.floor(i / 3),
   length: army.length * 160 + 540,
   ride: [
-    2, 0, 3, 1, 2, 0, 3, 1, 3, 1, 2, 3, 3, 1, 0, 2, 0, 1, 3, 0, 2, 1, 2, 0,
+    2,
+    0,
+    3,
+    1,
+    2,
+    0,
+    3,
+    1,
+    3,
+    1,
+    2,
+    3,
+    3,
+    1,
+    0,
+    2,
+    0,
+    1,
+    3,
+    0,
+    2,
+    1,
+    2,
+    0,
+    ...routes.map((r) => r.ride),
   ][i],
+  second: routes[i - 24]?.second,
 }));
-export const kinds = "pigsldcahobfvx";
+export const kinds = "pigsldcahobfvxwjrmtn";
+export function enemyId(index: number) {
+  return index < 14 ? index : newEnemy + index - 14;
+}
 // Índices de tramo para vehículo, emboscada, escondite y segundo rescate.
 export const events = [
   [8, 14, 6, 20],
@@ -187,6 +223,7 @@ export const events = [
   [10, 17, 8, 21],
   [6, 21, 12, 17],
   [8, 23, 6, 19],
+  ...routes.map((r) => r.events),
 ];
 
 // Tramos de cajas, botiquines y potenciadores. Cada línea sigue el orden del mapa.
@@ -215,4 +252,5 @@ export const supplies = [
   "3 7 12 17 22 26|6 12 21|0 5 10 15 20 25",
   "4 8 15 19 23 28|5 13 20|0 6 11 16 21 26",
   "3 9 15 21 27|5 13 21|0 5 10 15 20 25 30",
+  ...routes.map((r) => r.supplies),
 ].map((line) => line.split("|").map((group) => group.split(" ").map(Number)));

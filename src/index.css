@@ -380,3 +380,22 @@ main.hero small {
   width: 2.55cqw;
   height: 2.55cqw;
 }
+main.map .box {
+  padding: 1.2cqw 2.8cqw;
+  gap: 0.75cqw;
+}
+.map .line {
+  height: 3.28cqw;
+}
+.map .line button {
+  height: 2.68cqw;
+}
+.map .line:focus-within {
+  color: #ffdb66;
+}
+.map .line button:not(:focus):not(:hover) {
+  color: #fff4d4;
+}
+.map .mapgrid {
+  gap: 2.4cqw;
+}

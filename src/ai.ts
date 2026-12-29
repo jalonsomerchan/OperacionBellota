@@ -1,12 +1,17 @@
+import { regionalAI } from "./regionalAI";
+import { newBoss, newEnemy, regionalEnemies } from "./expansion";
 export function enemy(k: number, x: number, elite = false, boss = false) {
+  const extra = regionalEnemies[k - newEnemy];
+  const air = extra?.air ?? [3, 12, 18, 22, 24].includes(k);
   const hp = boss
     ? 105 + (k - 16) * 10
-    : (elite ? 12 : 0) + [4, 10, 5, 4, 5, 7, 9, 4, 4, 5, 11, 7, 4, 2][k];
+    : (elite ? 12 : 0) +
+      (extra?.hp ?? [4, 10, 5, 4, 5, 7, 9, 4, 4, 5, 11, 7, 4, 2][k]);
   return {
     state: "idle",
     k,
     x,
-    y: [3, 12, 18, 22].includes(k) ? 120 : 212,
+    y: air ? 120 : 212,
     hp,
     max: hp,
     elite,
@@ -17,7 +22,7 @@ export function enemy(k: number, x: number, elite = false, boss = false) {
     turn: 0,
     dead: 0,
     phase: 0,
-    air: [3, 12, 18, 22].includes(k),
+    air,
   };
 }
 export type Enemy = ReturnType<typeof enemy>;
@@ -40,6 +45,7 @@ export function think(
     return "warn";
   }
   if (boss && t < 32) return "idle";
+  if (k >= newBoss) return regionalAI(e, x, y, diff, fire);
   const period = Math.max(
     65,
     (boss ? 126 : 153 - k * 3) - diff * 9 - (e.elite ? 10 : 0) - e.phase * 24,

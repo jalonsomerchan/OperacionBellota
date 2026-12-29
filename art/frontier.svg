@@ -1,0 +1,264 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1152" height="1152" viewBox="0 0 384 384" shape-rendering="crispEdges">
+<defs>
+<style>g{stroke:#1e122a;stroke-width:2;stroke-linejoin:round} .lit{stroke:none}.glint{stroke:#fff9b7;fill:none}.ice{fill:#b5efff}.gold{fill:#ffbc21}.red{fill:#ef3c28}.sea{fill:#229994}.wood{fill:#a45232}</style>
+<g id="wing" class="ice"><path d="M32 37L10 22 7 11 11 6 19 7 27 15 35 35Z"/><path d="M30 33L14 12M25 25L24 15" stroke="#52a7ce"/><path d="M10 15L11 10 16 9" class="glint"/></g>
+<g id="bee">
+<path d="M11 45L3 49 9 39 11 30 19 26 29 27 36 34 31 44 21 49 14 48Z" class="gold"/>
+<path d="M13 30L15 41 22 48M23 27L23 38 29 43" stroke-width="5" fill="none"/>
+<path d="M30 40L29 49 24 53 24 56 33 55 38 41M38 40L39 49 46 51 46 55 35 54 34 44" fill="#584256"/>
+<path d="M28 34L27 24 33 17 45 15 54 20 57 29 54 39 47 44 35 43Z" class="gold"/>
+<path d="M29 36L40 40 54 36 49 43 38 44Z" fill="#cc6322" class="lit"/>
+<path d="M36 19L31 12 27 13M46 17L51 9 55 9" fill="none"/>
+<path d="M39 35L54 33 47 39 45 36 43 39Z" fill="white"/>
+</g>
+<g id="visor"><path d="M25 28L27 18 35 12 47 12 55 17 58 22 50 21 44 24 35 28Z" fill="#42654c"/><path d="M30 20L35 16 43 15" stroke="#aadd71" fill="none"/>
+<path d="M26 26L37 22 49 25 58 21 58 29 55 32 49 30 46 33 38 32 34 28 27 31Z" fill="#58d5f7"/><path d="M38 25L44 27M52 26L55 24" class="glint"/></g>
+<g id="scout"><use xlink:href="#bee"/><use xlink:href="#visor"/></g>
+<g id="queen"><path d="M39 37L34 50 20 58 12 54 4 57 8 45 15 39 22 32Z" fill="#aa1644"/><path d="M9 51L19 43 16 51 28 45" stroke="#f85137" fill="none"/><use xlink:href="#bee"/>
+<path d="M31 19L25 6 35 11 41 3 46 10 56 4 53 17 43 15Z" class="gold"/><path d="M31 14L50 12" class="glint"/><path d="M42 8L45 12 42 15 39 12Z" class="red"/>
+<path d="M35 23L47 28 40 32 36 30ZM55 23L57 29 51 28Z" fill="white"/>
+<path d="M29 32L32 36 29 41 26 36Z" class="ice"/>
+</g>
+<g id="staff"><path d="M43 58L53 29" stroke-width="5"/><path d="M43 58L53 29" stroke="#ffba23"/><path d="M46 26L50 21 57 21 61 27 58 33 51 34Z" class="gold"/><path d="M51 25L56 25" class="glint"/></g>
+<g id="foot"><path d="M0 0L9 0 8 8 12 11 12 14 0 14 -2 9Z" fill="#58394c"/><path d="M1 3H7V7H1Z" class="wood"/></g>
+<g id="hog">
+<path d="M11 36L5 33 3 26 6 23 10 25 7 29M13 26L13 18 21 20 25 13 32 19 43 20 49 26" fill="#5b3040"/>
+<path d="M8 46L6 35 10 26 22 20 39 23 48 30 56 35 58 44 50 49 18 50Z" class="wood"/>
+<path d="M10 37L17 29 21 32 24 29 30 39 42 43 44 49 17 49Z" fill="#643046" class="lit"/>
+<path d="M11 31L17 26 21 26" stroke="#e69246"/>
+<path d="M31 34L25 23 38 24 44 31 52 33 46 39 40 36" fill="#d6804a"/>
+<path d="M39 31L50 34 45 38 41 37Z" fill="white"/>
+<path d="M46 39L52 36 60 38 61 45 57 49 48 48Z" fill="#ff967e"/><path d="M54 40V44M58 40V44"/>
+<path d="M35 43L35 34 39 40 46 42 43 48 37 47Z" fill="#fff1c1"/>
+<path d="M26 24L29 14 37 10 46 11 52 16 55 25 59 28 58 31 28 27Z" fill="#ef741b"/>
+<path d="M30 21L35 15 44 15M36 24L46 25" stroke="#ffda40"/>
+<path d="M48 18L54 18 57 23 54 27 48 27 46 22Z" class="ice"/>
+</g>
+<g id="glove"><path d="M0 5L4 0 12 0 16 4 15 11 10 14 0 12 -2 9Z" class="red"/><path d="M3 5L6 2H11" stroke="#ffbd89" fill="none"/><path d="M-1 10L3 10 4 16 -2 16Z" fill="white"/></g>
+<g id="fish"><path d="M17 29L4 19 7 32 3 42 19 38M17 24L19 15 25 17 31 10 35 16 40 13 42 24Z" fill="#ff9739"/>
+<path d="M13 35L17 25 30 18 44 20 54 26 56 31 47 37 56 39 49 46 31 49 18 42Z" fill="#71c341"/>
+<path d="M16 35L21 28 24 35 28 24 32 32 37 23 38 34 31 43 23 42Z" fill="#26764f" class="lit"/>
+<path d="M29 45L39 38 50 42 47 46 34 48Z" fill="#ffe193" class="lit"/>
+<path d="M37 24L49 28 46 34 40 34 37 31Z" fill="white"/><path d="M44 28V32"/>
+<path d="M44 35L55 31 53 36 50 35 48 39Z" fill="#fff"/>
+<path d="M21 25L29 21 35 21" class="glint"/></g>
+<g id="claw"><path d="M-2 7L4 2 12 1 17 5 8 7 13 10 18 9 13 15 5 15 0 12Z" class="red"/><path d="M3 6L7 4 11 4" stroke="#ffc450"/></g>
+<g id="crab">
+<path d="M21 43L7 44 3 52 11 50 8 58 21 52M38 46L53 47 59 57 50 52 49 59 38 50" fill="#c72d37"/>
+<path d="M14 43L10 32 15 24 24 20 39 20 48 26 51 39 44 48 24 50Z" class="red"/>
+<path d="M17 38L29 41 47 36 43 46 32 49 21 47Z" fill="#ffae52"/>
+<path d="M16 27L4 29 10 22 3 18 17 20 21 15 42 16 50 23 48 28 32 24Z" fill="#287fe8"/>
+<path d="M17 21L31 18 39 19" class="ice" stroke="#73ebfd"/>
+<path d="M21 27L34 31 31 36 24 36ZM37 31L47 27 45 35 40 36Z" fill="white"/>
+<path d="M26 41H40M29 44H36"/>
+</g>
+<g id="catfish">
+<path d="M16 35L3 19 5 33 2 44 16 41M14 26L18 16 22 18 27 9 31 16 39 11 41 23Z" fill="#2c5dad"/>
+<path d="M10 36L17 24 29 18 47 20 56 26 59 37 54 48 42 52 21 48Z" class="sea"/>
+<path d="M13 35L24 31 18 41 34 37 49 41 52 48 26 48Z" fill="#174877" class="lit"/>
+<path d="M30 41L36 36 55 36 58 41 53 49 38 50 32 47Z" fill="#9fe7d2"/>
+<path d="M36 40L55 39 50 46 46 43 42 46Z" fill="#5b1539"/>
+<path d="M32 25L46 28 43 34 36 33ZM49 28L55 26 55 32 52 33Z" class="gold"/>
+<path d="M27 29L18 25 16 32 22 39 28 39Z" fill="#56617f"/>
+<path d="M15 28L27 33M15 33L25 37" stroke="#ffb328"/>
+<path d="M37 36L25 41 29 48 17 46 8 55M53 36L62 40 58 46" stroke="#fff276" fill="none"/>
+<path d="M22 23L30 20 39 21" stroke="#46fbe5" fill="none"/>
+</g>
+<g id="spark" fill="#fff477"><path d="M0 10L8 0 7 7 13 6 3 19 5 10Z"/></g>
+<g id="ouch" fill="#ffcd1b"><path d="M46 6L50 12 57 9 55 16 61 20 51 21 48 26 45 18 38 17 44 12Z"/></g>
+</defs>
+<g transform="translate(0 0) rotate(0 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(0 32 37)"/>
+<use xlink:href="#scout" transform="translate(0 0) "/>
+</g>
+<g transform="translate(64 0) rotate(-4 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(-45 32 37)"/>
+<use xlink:href="#scout" transform="translate(0 0) "/>
+</g>
+<g transform="translate(128 0) rotate(-10 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(10 32 37)"/>
+<use xlink:href="#scout" transform="translate(0 0) "/>
+</g>
+<g transform="translate(192 0) rotate(6 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(-54 32 37)"/>
+<use xlink:href="#scout" transform="translate(0 0) "/>
+</g>
+<g transform="translate(256 0) rotate(-9 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(-20 32 37)"/>
+<use xlink:href="#scout" transform="translate(0 0) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(320 0) translate(2 28) scale(.93 .52)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(-65 32 37)"/>
+<use xlink:href="#scout" transform="translate(0 0) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(0 64) rotate(0 32 32)">
+<use xlink:href="#foot" transform="translate(16 43) "/>
+<use xlink:href="#foot" transform="translate(36 43) "/>
+<use xlink:href="#hog" transform="translate(0 0) "/>
+</g>
+<g transform="translate(64 64) rotate(-4 32 32)">
+<use xlink:href="#foot" transform="translate(10 43) "/>
+<use xlink:href="#foot" transform="translate(42 39) "/>
+<use xlink:href="#hog" transform="translate(0 0) "/>
+</g>
+<g transform="translate(128 64) rotate(-10 32 32)">
+<use xlink:href="#foot" transform="translate(20 43) "/>
+<use xlink:href="#foot" transform="translate(32 43) "/>
+<use xlink:href="#hog" transform="translate(0 0) "/>
+</g>
+<g transform="translate(192 64) rotate(6 32 32)">
+<use xlink:href="#foot" transform="translate(12 43) "/>
+<use xlink:href="#foot" transform="translate(40 39) "/>
+<use xlink:href="#hog" transform="translate(0 0) "/>
+</g>
+<g transform="translate(256 64) rotate(-9 32 32)">
+<use xlink:href="#foot" transform="translate(17 43) "/>
+<use xlink:href="#foot" transform="translate(35 43) "/>
+<use xlink:href="#hog" transform="translate(0 0) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(320 64) translate(2 28) scale(.93 .52)">
+<use xlink:href="#foot" transform="translate(16 43) "/>
+<use xlink:href="#foot" transform="translate(36 43) "/>
+<use xlink:href="#hog" transform="translate(0 0) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(0 128) rotate(0 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(0 32 37)"/>
+<use xlink:href="#queen" transform="translate(0 0) "/>
+<use xlink:href="#staff" transform="translate(0 0) "/>
+</g>
+<g transform="translate(64 128) rotate(-4 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(-45 32 37)"/>
+<use xlink:href="#queen" transform="translate(0 0) "/>
+<use xlink:href="#staff" transform="translate(0 -3) "/>
+</g>
+<g transform="translate(128 128) rotate(-10 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(10 32 37)"/>
+<use xlink:href="#queen" transform="translate(0 0) "/>
+<use xlink:href="#staff" transform="translate(0 -5) "/>
+</g>
+<g transform="translate(192 128) rotate(6 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(-54 32 37)"/>
+<use xlink:href="#queen" transform="translate(0 0) "/>
+<use xlink:href="#staff" transform="translate(0 2) "/>
+</g>
+<g transform="translate(256 128) rotate(-9 32 32)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(-20 32 37)"/>
+<use xlink:href="#queen" transform="translate(0 0) "/>
+<use xlink:href="#staff" transform="translate(0 1) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(320 128) translate(2 28) scale(.93 .52)">
+<use xlink:href="#wing" transform="translate(0 0) rotate(-65 32 37)"/>
+<use xlink:href="#queen" transform="translate(0 0) "/>
+<use xlink:href="#staff" transform="translate(0 0) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(0 192) rotate(0 32 32)">
+<use xlink:href="#foot" transform="translate(16 43) "/>
+<use xlink:href="#foot" transform="translate(36 43) "/>
+<use xlink:href="#fish" transform="translate(0 0) "/>
+<use xlink:href="#glove" transform="translate(12 32) "/>
+<use xlink:href="#glove" transform="translate(41 30) "/>
+</g>
+<g transform="translate(64 192) rotate(-4 32 32)">
+<use xlink:href="#foot" transform="translate(10 43) "/>
+<use xlink:href="#foot" transform="translate(42 39) "/>
+<use xlink:href="#fish" transform="translate(0 0) "/>
+<use xlink:href="#glove" transform="translate(12 28) "/>
+<use xlink:href="#glove" transform="translate(38 35) "/>
+</g>
+<g transform="translate(128 192) rotate(-10 32 32)">
+<use xlink:href="#foot" transform="translate(20 43) "/>
+<use xlink:href="#foot" transform="translate(32 43) "/>
+<use xlink:href="#fish" transform="translate(0 0) "/>
+<use xlink:href="#glove" transform="translate(12 18) "/>
+<use xlink:href="#glove" transform="translate(33 17) "/>
+</g>
+<g transform="translate(192 192) rotate(6 32 32)">
+<use xlink:href="#foot" transform="translate(12 43) "/>
+<use xlink:href="#foot" transform="translate(40 39) "/>
+<use xlink:href="#fish" transform="translate(0 0) "/>
+<use xlink:href="#glove" transform="translate(12 33) "/>
+<use xlink:href="#glove" transform="translate(44 22) "/>
+</g>
+<g transform="translate(256 192) rotate(-9 32 32)">
+<use xlink:href="#foot" transform="translate(17 43) "/>
+<use xlink:href="#foot" transform="translate(35 43) "/>
+<use xlink:href="#fish" transform="translate(0 0) "/>
+<use xlink:href="#glove" transform="translate(12 36) "/>
+<use xlink:href="#glove" transform="translate(39 32) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(320 192) translate(2 28) scale(.93 .52)">
+<use xlink:href="#foot" transform="translate(16 43) "/>
+<use xlink:href="#foot" transform="translate(36 43) "/>
+<use xlink:href="#fish" transform="translate(0 0) "/>
+<use xlink:href="#glove" transform="translate(12 35) "/>
+<use xlink:href="#glove" transform="translate(40 33) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(0 256) rotate(0 32 32)">
+<use xlink:href="#crab" transform="translate(0 0) "/>
+<use xlink:href="#claw" transform="translate(3 32) "/>
+<use xlink:href="#claw" transform="translate(41 30) "/>
+</g>
+<g transform="translate(64 256) rotate(-4 32 32)">
+<use xlink:href="#crab" transform="translate(0 0) "/>
+<use xlink:href="#claw" transform="translate(3 28) "/>
+<use xlink:href="#claw" transform="translate(38 35) "/>
+</g>
+<g transform="translate(128 256) rotate(-10 32 32)">
+<use xlink:href="#crab" transform="translate(0 0) "/>
+<use xlink:href="#claw" transform="translate(3 18) "/>
+<use xlink:href="#claw" transform="translate(33 17) "/>
+</g>
+<g transform="translate(192 256) rotate(6 32 32)">
+<use xlink:href="#crab" transform="translate(0 0) "/>
+<use xlink:href="#claw" transform="translate(3 33) "/>
+<use xlink:href="#claw" transform="translate(44 22) "/>
+</g>
+<g transform="translate(256 256) rotate(-9 32 32)">
+<use xlink:href="#crab" transform="translate(0 0) "/>
+<use xlink:href="#claw" transform="translate(3 36) "/>
+<use xlink:href="#claw" transform="translate(39 32) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(320 256) translate(2 28) scale(.93 .52)">
+<use xlink:href="#crab" transform="translate(0 0) "/>
+<use xlink:href="#claw" transform="translate(3 35) "/>
+<use xlink:href="#claw" transform="translate(40 33) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(0 320) rotate(0 32 32)">
+<use xlink:href="#catfish" transform="translate(0 0) "/>
+<use xlink:href="#spark" transform="translate(14 6) "/>
+</g>
+<g transform="translate(64 320) rotate(-4 32 32)">
+<use xlink:href="#catfish" transform="translate(0 0) "/>
+<use xlink:href="#spark" transform="translate(26 6) "/>
+</g>
+<g transform="translate(128 320) rotate(-10 32 32)">
+<use xlink:href="#catfish" transform="translate(0 0) "/>
+<use xlink:href="#spark" transform="translate(10 6) "/>
+<use xlink:href="#spark" transform="translate(42 4) "/>
+</g>
+<g transform="translate(192 320) rotate(6 32 32)">
+<use xlink:href="#catfish" transform="translate(0 0) "/>
+<use xlink:href="#spark" transform="translate(35 6) "/>
+<use xlink:href="#spark" transform="translate(42 4) "/>
+</g>
+<g transform="translate(256 320) rotate(-9 32 32)">
+<use xlink:href="#catfish" transform="translate(0 0) "/>
+<use xlink:href="#spark" transform="translate(20 6) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+<g transform="translate(320 320) translate(2 28) scale(.93 .52)">
+<use xlink:href="#catfish" transform="translate(0 0) "/>
+<use xlink:href="#spark" transform="translate(10 6) "/>
+<use xlink:href="#ouch" transform="translate(0 0) "/>
+</g>
+</svg>

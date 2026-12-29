@@ -1,6 +1,6 @@
 import { boostFor, drop, duration, timers } from "./boosts";
 import { attack } from "./combat";
-import { levels, kinds, events, supplies } from "./catalog";
+import { levels, kinds, enemyId, bosses, events, supplies } from "./catalog";
 import { enemy, think, type Enemy } from "./ai";
 import { clamp, player, integrate, type Player } from "./physics";
 const pellet = () => ({
@@ -63,6 +63,28 @@ export class Game {
         { x: 195, y: 112, w: 90 },
         { x: 340, y: 158, w: 102 },
       ];
+      if (zone >= 8) {
+        const layouts = [
+          [
+            [20, 166, 100],
+            [142, 122, 82],
+            [270, 122, 82],
+            [370, 166, 90],
+          ],
+          [
+            [32, 147, 120],
+            [190, 88, 100],
+            [328, 147, 120],
+          ],
+          [
+            [18, 132, 90],
+            [148, 166, 72],
+            [260, 166, 72],
+            [372, 132, 90],
+          ],
+        ];
+        this.platforms = layouts[zone - 8].map(([x, y, w]) => ({ x, y, w }));
+      }
       this.next();
       return;
     }
@@ -81,7 +103,9 @@ export class Game {
         h = Number(path[j] || 0);
       if (k >= 0)
         for (let l = 0; l < (k === 13 ? 3 : 1); l++)
-          this.enemies.push(enemy(k, x + 55 * l, c !== c.toLowerCase()));
+          this.enemies.push(
+            enemy(enemyId(k), x + 55 * l, c !== c.toLowerCase()),
+          );
       if (h) {
         const y = 212 - h * 30;
         if (h >= 3) this.platforms.push({ x: x - 145, y: 152, w: 63 });
@@ -107,7 +131,11 @@ export class Game {
       this.enemies.push(enemy(16 + zone, length - 125, false, true));
     else
       this.enemies.push(
-        enemy([1, 6, 12, 11, 10, 7, 3, 9][zone], length - 125, true),
+        enemy(
+          [1, 6, 12, 11, 10, 7, 3, 9, 28, 30, 32][zone],
+          length - 125,
+          true,
+        ),
       );
   }
   crates = 0;
@@ -124,7 +152,12 @@ export class Game {
     this.say("OLEADA " + this.wave);
     if (this.wave % 5 === 0)
       this.enemies.push(
-        enemy(16 + ((this.wave / 5 - 1) % 8), 420, false, true),
+        enemy(
+          16 + ((this.wave / 5 - 1 + this.level.zone) % bosses.length),
+          420,
+          false,
+          true,
+        ),
       );
   }
   shoot(
@@ -265,11 +298,16 @@ export class Game {
       for (let j = 0; j < 3; j++)
         this.enemies.push(
           enemy(
-            (this.index + 2 * j) % 14,
+            this.level.zone < 8
+              ? (this.index + 2 * j) % 14
+              : enemyId(
+                  14 + (this.level.zone - 8) * 2 + ((j + (this.tick % 2)) % 2),
+                ),
             lead + (j === 0 ? -125 : 130 + j * 52),
           ),
         );
-      this.ambush = 0;
+      const nextTrap = this.level.second ? this.level.second * 160 + 260 : 0;
+      this.ambush = nextTrap > this.ambush ? nextTrap : 0;
     }
     if (!this.survival && lead > this.save + 1350) {
       this.save = lead;
@@ -284,7 +322,9 @@ export class Game {
       this.pending--;
       this.enemies.push(
         enemy(
-          (this.tick + this.wave * 3) % 14,
+          enemyId(
+            (this.wave * 3 + this.pending * 7 + this.level.zone) % kinds.length,
+          ),
           lead > 240 ? 18 : 462,
           this.wave > 3 && this.pending % 4 === 0,
         ),
