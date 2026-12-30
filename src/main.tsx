@@ -24,7 +24,7 @@ import { track } from "./analytics";
 import { heroes, levels, zones } from "./catalog";
 
 import { audio, sound } from "./audio";
-import { pressed, touch, defaults, read } from "./input";
+import { pressed, touch, defaults, read, pressKey, pressTouch, clearInputs } from "./input";
 import { cfg, save } from "./settings";
 const actions = ["Izq", "Der", "Arriba", "Abajo", "Salto", "Fuego", "Pulso"];
 function feedback(n: number) {
@@ -55,8 +55,7 @@ export function App() {
   function go(p: string) {
     paused.current = p === "pause" || p === "settings";
     set(p);
-    pressed.clear();
-    touch.clear();
+    clearInputs();
   }
   function home() {
     play(undefined);
@@ -174,7 +173,7 @@ export function App() {
       }
       if (page === "play") {
         e.preventDefault();
-        pressed.add(e.code);
+        pressKey(e.code, e.repeat);
         return;
       }
       if (
@@ -210,8 +209,7 @@ export function App() {
       }
     }
     function blur() {
-      pressed.clear();
-      touch.clear();
+      clearInputs();
       if (page === "play") go("pause");
     }
     function release(e: KeyboardEvent) {
@@ -378,7 +376,7 @@ export function App() {
                   key={s}
                   onPointerDown={(e) => {
                     e.currentTarget.setPointerCapture(e.pointerId);
-                    touch.add(4 + i);
+                    pressTouch(4 + i);
                   }}
                   onLostPointerCapture={() => touch.delete(4 + i)}
                 >
@@ -426,7 +424,7 @@ export function App() {
                   J1 · WASD / Espacio / J / K{" "}
                   {mode === 1 && "　 J2 · Flechas / Num 0 / 1 / 2"}
                 </p>
-                <small>Mover y apuntar · Saltar · Disparar · Pulso</small>
+                <small>Mover y apuntar · Saltar · Pulsar fuego cada vez · Pulso. El rayo permite mantener fuego.</small>
               </>
             )}
             {page === "map" && (

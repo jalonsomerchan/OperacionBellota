@@ -20,7 +20,7 @@ En menú usa flechas, Intro y Escape, o cruceta, A y B. En Steam Deck usa la dis
 
 Mantén abajo para agacharte o bajar de una plataforma. Combina arriba con el desplazamiento para disparar en diagonal. Rompe las cajas, acércate a los vecinos y usa el pulso en las marcas de interrogación. Recoge un vehículo para entrar automáticamente. En helicóptero sube con salto y baja con abajo. Acaba con el guardián y avanza hasta el extremo derecho. En supervivencia recoge las provisiones entre oleadas. Cada quinta oleada incluye un jefe.
 
-Ambos protagonistas usan la Bellotera con munición ilimitada. El pulso de la misma carabina se recarga cada 2,5 segundos. Los potenciadores duran 12 segundos por jugador. Se pueden combinar y recoger de nuevo para renovar el tiempo. La bota aumenta un 35 % la velocidad, las flechas elevan el salto, el rayo duplica la cadencia y el puño duplica el daño.
+Ambos protagonistas usan la Bellotera con munición ilimitada. Cada disparo requiere pulsar y soltar Fuego (teclado, táctil o mando), salvo con el potenciador de cadencia. El pulso de la misma carabina se recarga cada 2,5 segundos. Los potenciadores duran 12 segundos por jugador. Se pueden combinar y recoger de nuevo para renovar el tiempo. La bota aumenta un 35 % la velocidad, las flechas elevan el salto, el rayo duplica la cadencia y permite mantener pulsado el disparo y el puño duplica el daño.
 
 ## Contenido
 
