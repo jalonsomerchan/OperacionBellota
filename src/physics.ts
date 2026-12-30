@@ -14,6 +14,7 @@ export function player(id: number) {
     boost: timers(),
     flash: 0,
     cd: 0,
+    fireHeld: false,
     recharge: 0,
     ride: -1,
     duck: false,

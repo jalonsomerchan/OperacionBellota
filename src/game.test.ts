@@ -7,9 +7,11 @@ for (const hero of [0, 1])
   for (const [i, l] of levels.entries())
     it(l.name + " J" + hero, () => {
       const g = new Game(i, hero, false, false, 1);
+      // Objective traversal has a separate full campaign test suite.
+      g.route = [];
       const guard = g.enemies.find((e) => e.boss || e.mini)!;
       let combatTicks = 0;
-      for (let t = 0; t < 6500 && !g.result; t++) {
+      for (let t = 0; t < 12000 && !g.result; t++) {
         if (guard.time === 0 && guard.hp !== guard.max)
           throw new Error("Daño antes de la entrada");
         if (guard.time > 0) combatTicks++;
@@ -17,26 +19,69 @@ for (const hero of [0, 1])
         const target = g.enemies.find(
           (e) => e.hp > 0 && e.x > p.x - 15 && e.x < p.x + 210 && e.air,
         );
-        const jump = !!target && p.ride !== 3 && t % 2 === 0;
+        const danger = g.shots.some((s) => {
+          if (!s.hostile || s.life <= 0 || Math.abs(s.vx) < 0.1) return false;
+          const dt = (p.x - s.x) / s.vx;
+          const y = s.y + s.vy * dt + (s.g * dt * dt) / 2;
+          return dt >= 0 && dt < 18 && y > p.y - 29 && y < p.y + 4;
+        });
+        const highShot = g.shots.some((s) => {
+          if (!s.hostile || s.life <= 0 || Math.abs(s.vx) < 0.1) return false;
+          const dt = (p.x - s.x) / s.vx;
+          const y = s.y + s.vy * dt + (s.g * dt * dt) / 2;
+          return dt >= 0 && dt < 14 && y > p.y - 40 && y < p.y - 20;
+        });
+        const closeGuard = guard.hp > 0 && Math.abs(guard.x - p.x) < 300;
+        const healing =
+          p.hp <= 2 && closeGuard
+            ? g.items.find(
+                (o) =>
+                  o.k === 28 && Math.abs(o.x - p.x) < 175 && o.x < guard.x - 50,
+              )
+            : undefined;
+        const jump =
+          p.ride !== 3 &&
+          t % 2 === 0 &&
+          (danger || (!!target && p.y > target.y + 16));
+        const forward = !g.enemies.some(
+          (e) =>
+            (e.boss || (e.elite && e.x > g.level.length - 155)) &&
+            e.hp > 0 &&
+            e.x - p.x < 130,
+        );
+        const left = healing
+          ? healing.x < p.x - 2
+          : closeGuard && guard.x < p.x;
+        const right = healing ? healing.x > p.x + 2 : !left && forward;
+        const down =
+          (p.ride === 3 && !target) ||
+          (!p.dy && highShot && !danger) ||
+          (closeGuard && !guard.air && p.y < guard.y - 36 && !danger);
         g.step([
           [
-            g.enemies.some((e) => e.boss && e.x < p.x && e.hp > 0),
-            !g.enemies.some(
-              (e) =>
-                (e.boss || (e.elite && e.x > g.level.length - 155)) &&
-                e.hp > 0 &&
-                e.x - p.x < 190,
-            ),
+            left,
+            right,
             p.ride === 3 && !!target && p.y > 146,
-            p.ride === 3 && !target,
+            down,
             jump,
-            true,
-            g.enemies.some((e) => e.boss && Math.abs(e.x - p.x) < 175) ||
-              t % 320 === 0,
+            t % 2 === 0,
+            closeGuard || t % 320 === 0,
           ],
         ]);
       }
-      expect(guard.hp).toBeLessThanOrEqual(0);
+      expect(
+        guard.hp,
+        JSON.stringify({
+          result: g.result,
+          x: g.players[0].x,
+          y: g.players[0].y,
+          hp: g.players[0].hp,
+          lives: g.players[0].lives,
+          tick: g.tick,
+          guardX: guard.x,
+          guardY: guard.y,
+        }),
+      ).toBeLessThanOrEqual(0);
       expect(combatTicks).toBeGreaterThanOrEqual(guard.boss ? 8 * 60 : 60);
       expect([g.result, g.players[0].x]).toEqual([
         "Misión cumplida",

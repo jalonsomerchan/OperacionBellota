@@ -1,27 +1,41 @@
 import { firstGunner, barrage } from "./barrage";
 import { regionalAI } from "./regionalAI";
+import { levels } from "./catalog";
 import { newBoss, newEnemy, regionalEnemies } from "./expansion";
 // Los jefes aéreos y los que saltan tienen menos ventanas de tiro.
 export const bossHealth = [
-  630, 805, 625, 540, 725, 930, 660, 700, 740, 820, 1230,
+  820, 805, 625, 540, 725, 930, 660, 700, 740, 820, 1230,
 ];
+// La campaña aumenta la resistencia gradualmente; las oleadas escalan con
+// rendimientos decrecientes para evitar enemigos con vida desproporcionada.
+export function campaignProgress(index: number) {
+  return Math.max(0, Math.min(1, index / Math.max(1, levels.length - 1)));
+}
+export function survivalProgress(wave: number) {
+  return Math.min(1.6, Math.log2(Math.max(1, wave)) / 4);
+}
 export function enemy(
   k: number,
   x: number,
   elite = false,
   boss = false,
   mini = false,
+  progression = 0,
 ) {
   const extra = regionalEnemies[k - newEnemy];
   const air = extra?.air ?? [3, 12, 18, 22, 24].includes(k);
   const base = extra?.hp ?? [4, 10, 5, 4, 5, 7, 9, 4, 4, 5, 11, 7, 4, 2][k];
-  const hp = boss
+  const baseHp = boss
     ? bossHealth[k - 16]
     : mini
       ? (air ? 110 : 185) + base * 2
       : k >= firstGunner
         ? 6
         : Math.ceil(base * 1.5) + (elite ? 24 : 0);
+  // Los jefes ya tienen reservas grandes y los veteranos reciben una bonificación
+  // fija: mantener sus arquetipos y evitar multiplicar desmesuradamente su vida.
+  const resistance = boss ? 0.12 : mini ? 0.20 : elite ? 0.30 : 0.65;
+  const hp = Math.max(1, Math.round(baseHp * (1 + resistance * progression)));
   return {
     state: "idle",
     k,
