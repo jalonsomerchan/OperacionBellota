@@ -11,6 +11,7 @@ export function attack(
   down: boolean,
   fire: boolean,
   pulse: boolean,
+  fireTap = false,
 ) {
   p.angle = up
     ? dx
@@ -19,9 +20,12 @@ export function attack(
     : down && p.dy
       ? Math.PI / 4
       : 0;
-  const special = pulse && p.recharge <= 0;
-  if (!special && (!fire || p.cd > 0)) return;
+  // Una pulsación por disparo; el potenciador de cadencia habilita fuego sostenido.
+  const tapped = fireTap || (!!fire && !p.fireHeld);
+  p.fireHeld = !!fire;
   const { rapid, power } = p.boost;
+  const special = pulse && p.recharge <= 0;
+  if (!special && (!(tapped || (rapid > 0 && fire)) || p.cd > 0)) return;
   const { interval, damage, speed, pulseDelay, pulseDamage } = carbine;
   p.cd = rapid ? interval / 2 : interval;
   p.flash = 3;

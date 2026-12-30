@@ -57,7 +57,15 @@ try {
   await p.waitForSelector("canvas", { timeout: 6000 });
   await p.waitForFunction(() => document.querySelector("canvas").width >= 960);
   await p.keyboard.down("KeyD");
-  await p.keyboard.down("KeyJ");
+  // Repetir toques para la Bellotera semiautomática durante esta prueba.
+  const fire = async (ms) => {
+    const until = Date.now() + ms;
+    do {
+      await p.keyboard.press("KeyJ", { delay: 35 });
+      await p.waitForTimeout(125);
+    } while (Date.now() < until);
+  };
+  const firing = fire(6300);
   console.log(
     "FPS de Chromium local",
     await p.evaluate(
@@ -77,10 +85,12 @@ try {
   );
   await p.screenshot({ path: "/tmp/play.png" });
   // Superar una pantalla completa de desplazamiento antes de comprobar los disparos.
-  await p.waitForTimeout(4700);
+  await firing;
   await p.keyboard.up("KeyD");
   await p.keyboard.down("KeyS");
   await p.waitForTimeout(260);
+  await p.keyboard.press("KeyJ", { delay: 35 });
+  await p.waitForTimeout(45);
   const shot = await p.screenshot({ path: "/tmp/crouch.png" });
   const visible = await p.evaluate(async (bytes) => {
     const bitmap = await createImageBitmap(
@@ -97,7 +107,6 @@ try {
   }, Array.from(shot));
   assert.ok(visible > 10, "No hay proyectiles visibles tras avanzar la cámara");
   await p.keyboard.up("KeyS");
-  await p.keyboard.up("KeyJ");
   await p.setViewportSize({ width: 844, height: 390 });
   await p.locator(".touch button").first().tap();
   await p.locator(".touch button").last().tap();

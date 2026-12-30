@@ -2,8 +2,15 @@ import { firstGunner, formation, gunners } from "./barrage";
 import { boostFor, drop, duration, timers } from "./boosts";
 import { attack } from "./combat";
 import { levels, kinds, enemyId, bosses } from "./catalog";
-import { enemy, think, type Enemy } from "./ai";
+import {
+  enemy,
+  think,
+  campaignProgress,
+  survivalProgress,
+  type Enemy,
+} from "./ai";
 import { clamp, player, integrate, type Player } from "./physics";
+import { course, type RouteStop } from "./routes";
 const pellet = () => ({
   x: 0,
   y: 0,
@@ -46,7 +53,25 @@ export class Game {
   shots = Array.from({ length: 360 }, pellet);
   items: { x: number; y: number; k: number }[] = [];
   platforms: { x: number; y: number; w: number }[] = [];
+  route: RouteStop[] = [];
+  routeIndex = 0;
+  routeRooms: ReturnType<typeof course>["sections"] = [];
+  get target() {
+    return this.route[this.routeIndex];
+  }
   sound = (_n: number) => {};
+  makeEnemy(k: number, x: number, elite = false, boss = false, mini = false) {
+    return enemy(
+      k,
+      x,
+      elite,
+      boss,
+      mini,
+      this.survival
+        ? survivalProgress(this.wave)
+        : campaignProgress(this.index),
+    );
+  }
   constructor(
     index: number,
     id: number,
@@ -109,20 +134,24 @@ export class Game {
       if (k >= 0)
         for (let l = 0; l < (k === 13 ? 3 : 1); l++)
           this.enemies.push(
-            enemy(enemyId(k), x + 55 * l, c !== c.toLowerCase()),
+            this.makeEnemy(enemyId(k), x + 55 * l, c !== c.toLowerCase()),
           );
       const squad = this.level.line[j] ?? formation(i, j);
       if (squad !== "a" && j < army.length - 1) {
         const high = squad === "h" && h > 0;
-        const gunner = enemy(firstGunner + zone, high ? x - 55 : x + 76);
+        const gunner = this.makeEnemy(
+          firstGunner + zone,
+          high ? x - 55 : x + 76,
+        );
         if (high) gunner.y -= h * 30;
         else if (h >= 2 && (j + i) % 3 === 0) {
-          const guard = enemy(firstGunner + zone, x - 52);
+          const guard = this.makeEnemy(firstGunner + zone, x - 52);
           guard.y -= h * 30;
           this.enemies.push(guard);
         }
         this.enemies.push(gunner);
-        if (squad === "d") this.enemies.push(enemy(firstGunner + zone, x - 42));
+        if (squad === "d")
+          this.enemies.push(this.makeEnemy(firstGunner + zone, x - 42));
       }
       if (h) {
         const y = 212 - h * 30;
@@ -140,16 +169,46 @@ export class Game {
       if (meds.includes(j)) this.items.push({ x: x + 52, y: 212, k: 28 });
       if (j === garage) this.items.push({ x, y: 212, k: 24 + this.level.ride });
     });
+    const layout = course(index, length, this.rideEnd);
+    this.route = layout.stops;
+    this.routeRooms = layout.sections;
+    const roomAt = (x: number) =>
+      layout.sections.find((r) => x >= r.x && x <= r.end);
+    // Replace the single patterned platforms with an intentional traversal
+    // room where they would interfere, preserving normal scenery elsewhere.
+    this.platforms = this.platforms.filter(
+      (b) => !layout.sections.some((r) => b.x < r.end && b.x + b.w > r.x),
+    );
+    this.platforms.push(...layout.ledges);
+    // The longer traversal rooms cost time under pressure; give players a
+    // reason to explore and resupply at their newly opened checkpoint.
+    for (const [j, room] of layout.sections.entries()) {
+      this.items.push({ x: room.end + 26, y: 212, k: 28 });
+      this.items.push({ x: room.x + 205, y: 212, k: drop(i + j + 2) });
+    }
+    // Elevated pickups and marks must always sit on actual ledges.
+    for (const o of this.items)
+      if (roomAt(o.x) && o.y < 212) {
+        const b = layout.ledges.find(
+          (b) => o.x > b.x + 8 && o.x < b.x + b.w - 8,
+        );
+        o.y = b?.y ?? 212;
+      }
+    for (const e of this.enemies)
+      if (roomAt(e.x) && !e.air && e.y < 212) {
+        const b = layout.ledges.find(
+          (b) => e.x > b.x + 8 && e.x < b.x + b.w - 8,
+        );
+        e.y = b?.y ?? 212;
+      }
     if (this.level.final)
       this.items.push(
         { x: length - 610, y: 212, k: 28 },
         { x: length - 570, y: 212, k: drop(3) },
       );
-    if (this.level.final)
-      this.enemies.push(enemy(16 + zone, length - 125, false, true));
-    else
-      this.enemies.push(
-        enemy(
+    const guardian = this.level.final
+      ? this.makeEnemy(16 + zone, length - 125, false, true)
+      : this.makeEnemy(
           this.level.guard
             ? enemyId(kinds.indexOf(this.level.guard))
             : [1, 6, 12, 11, 10, 7, 3, 9, 28, 30, 32][zone],
@@ -157,8 +216,46 @@ export class Game {
           true,
           false,
           true,
-        ),
-      );
+        );
+    // Different arenas: aerial foes have a broad firing balcony; grounded
+    // guardians have accessible low platforms for dodging and recovery.
+    this.platforms = this.platforms.filter((b) => b.x + b.w < length - 485);
+    const arenaY = guardian.air ? 145 : 164;
+    this.platforms.push({ x: length - 405, y: arenaY, w: 132 });
+    this.platforms.push({ x: length - 209, y: 172, w: 88 });
+    this.items.push({ x: length - 423, y: 212, k: 28 });
+    this.items.push({ x: length - 369, y: 212, k: drop(zone < 4 ? 1 : 2) });
+    this.items.push({
+      x: length - 304,
+      y: guardian.air ? arenaY : 212,
+      k: drop(zone === 0 ? 0 : 3),
+    });
+    if (this.level.final && zone >= 8) {
+      // The final three bosses are longer encounters, so their arenas offer
+      // an extra recoverable cache rather than an arbitrary health cap.
+      this.items.push({ x: length - 310, y: 212, k: 28 });
+      this.items.push({ x: length - 240, y: 172, k: drop(3) });
+    }
+    for (const o of this.items)
+      if (
+        o.y < 212 &&
+        o.x > length - 570 &&
+        !this.platforms.some(
+          (b) => b.y === o.y && o.x >= b.x && o.x <= b.x + b.w,
+        )
+      )
+        o.y = 212;
+    for (const e of this.enemies)
+      if (
+        !e.air &&
+        e.y < 212 &&
+        e.x > length - 570 &&
+        !this.platforms.some(
+          (b) => b.y === e.y && e.x >= b.x && e.x <= b.x + b.w,
+        )
+      )
+        e.y = 212;
+    this.enemies.push(guardian);
   }
   crates = 0;
   crateDrop() {
@@ -174,7 +271,7 @@ export class Game {
     this.say("OLEADA " + this.wave);
     if (this.wave % 5 === 0)
       this.enemies.push(
-        enemy(
+        this.makeEnemy(
           16 + ((this.wave / 5 - 1 + this.level.zone) % bosses.length),
           420,
           false,
@@ -235,7 +332,10 @@ export class Game {
     this.shake = 9;
     if (--p.hp <= 0 && --p.lives > 0) {
       p.hp = 6;
-      p.x = Math.max(this.cam + 30, this.save);
+      p.x = Math.min(
+        this.target?.gate ? this.target.gate - 20 : Infinity,
+        Math.max(this.cam + 30, this.save),
+      );
       p.y = 150;
       p.shield = 130;
       p.hurt = 0;
@@ -245,10 +345,26 @@ export class Game {
     }
   }
   move(p: Player, a: boolean[]) {
-    const [left, right, up, down, jump, fire, pulse] = a;
+    const [left, right, up, down, jump, fire, pulse, fireTap] = a;
     const dx = Number(!!right) - Number(!!left);
     if (jump && !p.jumping && !p.dy && p.ride !== 3) this.sound(3);
     integrate(p, a, this.cam, this.platforms);
+    const target = this.target;
+    if (target) {
+      // A clearly marked gate prevents accidentally running ahead of the
+      // current short detour. It opens only after the room's last beacon.
+      p.x = Math.min(p.x, target.gate - 15);
+      if (Math.abs(p.x - target.x) < 21 && Math.abs(p.y - target.y) < 16) {
+        this.routeIndex++;
+        this.score += 250;
+        this.sound(4);
+        const next = this.target;
+        if (!next || next.section !== target.section) {
+          this.save = Math.max(this.save, target.gate - 28);
+          this.say("¡PASO ABIERTO!");
+        } else this.say("¡OBJETIVO CONSEGUIDO!");
+      }
+    }
     for (const o of this.items)
       if (o.k === 15 && p.y > 183 && Math.abs(p.x - o.x) < 24) {
         if (p.ride >= 0) {
@@ -262,13 +378,14 @@ export class Game {
       p.mount = 18;
       this.say("¡A PIE!");
     }
-    attack(this, p, dx, up, down, fire, pulse);
+    attack(this, p, dx, up, down, fire, pulse, fireTap);
     for (const o of this.items)
       if (
         Math.abs(o.x - p.x) < 23 &&
         Math.abs(o.y - p.y) < 32 &&
         o.k !== 15 &&
         o.k !== 60 &&
+        (o.k !== 28 || p.hp < 6) &&
         o.k >= 0
       ) {
         const k = o.k;
@@ -316,14 +433,22 @@ export class Game {
     }
     const lead = Math.max(...live.map((p) => p.x)),
       end = this.survival ? 480 : this.level.length;
-    this.cam = clamp(lead - 180, 0, end - 480);
+    // A shared camera must keep a returning objective in reach even if the
+    // second player waits at the gate. Otherwise co-op cannot double back.
+    const focus = this.target
+      ? Math.min(lead - 180, this.target.x - 60)
+      : lead - 180;
+    this.cam = clamp(focus, 0, end - 480);
     live.forEach((p) => (p.x = Math.max(this.cam + 12, p.x)));
     if (!this.survival && lead >= this.flank && lead < end - 600) {
-      const backup = enemy(firstGunner + this.level.zone, this.cam + 12);
+      const backup = this.makeEnemy(
+        firstGunner + this.level.zone,
+        this.cam + 12,
+      );
       backup.delay = 76;
       this.enemies.push(backup);
       for (let j = 0; j < 3 + this.diff; j++) {
-        const runner = enemy(
+        const runner = this.makeEnemy(
           firstGunner + this.level.zone,
           this.cam + 465 - 42 * j,
         );
@@ -338,7 +463,7 @@ export class Game {
       this.say("¡EMBOSCADA!");
       for (let j = 0; j < 3; j++)
         this.enemies.push(
-          enemy(
+          this.makeEnemy(
             this.level.zone < 8
               ? (this.level.seed + 2 * j) % 14
               : enemyId(
@@ -350,7 +475,11 @@ export class Game {
       const nextTrap = this.level.second ? this.level.second * 160 + 260 : 0;
       this.ambush = nextTrap > this.ambush ? nextTrap : 0;
     }
-    if (!this.survival && lead > this.save + 1350) {
+    if (
+      !this.survival &&
+      lead > this.save + 1350 &&
+      (!this.target || lead < this.target.x - 150)
+    ) {
       this.save = lead;
       this.say("PUNTO DE CONTROL");
     }
@@ -362,7 +491,7 @@ export class Game {
     ) {
       this.pending--;
       this.enemies.push(
-        enemy(
+        this.makeEnemy(
           this.pending % 3 === 0
             ? firstGunner + this.level.zone
             : enemyId(
@@ -512,6 +641,7 @@ export class Game {
       if (!--this.rest) this.next();
     } else if (
       !this.survival &&
+      !this.target &&
       lead > end - 36 &&
       !this.enemies.some((e) => e.boss || (e.x > end - 160 && e.elite))
     )

@@ -17,15 +17,16 @@ for (const [zone, [name]] of gunners.entries())
     }
     expect(shots).toBeGreaterThan(0);
   });
-it("refuerzos activos en las 110 misiones", () => {
-  for (const [i, l] of levels.entries()) {
+for (const [i, l] of levels.entries())
+  it("Refuerzos · " + l.name, () => {
     const g = new Game(i, 0, false, false, 1);
+    g.route = [];
     const count = g.enemies.filter((e) => e.k === firstGunner + l.zone).length;
     expect(count).toBeGreaterThanOrEqual(l.army.length * 0.75);
     let fired = 0,
       peak = 0;
     for (let t = 0; t < 3200 && !g.result; t++) {
-      g.step([[false, true, false, false, false, true, t % 320 === 0]]);
+      g.step([[false, true, false, false, false, t % 2 === 0, t % 320 === 0]]);
       fired += g.shots.filter(
         (s) => s.life === 219 && s.ammo === l.zone,
       ).length;
@@ -37,5 +38,4 @@ it("refuerzos activos en las 110 misiones", () => {
     }
     expect(fired, l.name).toBeGreaterThan(0);
     expect(peak, l.name).toBeGreaterThanOrEqual(6);
-  }
-});
+  });

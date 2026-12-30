@@ -304,6 +304,41 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
           0,
         );
       }
+      const target = g.target;
+      if (target) {
+        const gate = target.gate - c;
+        if (gate >= -20 && gate <= 500) {
+          draw(-2, gate, 212, 7, 136, 1, 0x401b2f, 0, 0.94);
+          for (let lane = 0; lane < 5; lane++)
+            draw(-2, gate, 202 - 24 * lane, 25, 4, 1, 0xffb74b, 0, 0.9);
+          label("CERRADO", gate, 66, 6, 0xffa954);
+        }
+        const bx = target.x - c,
+          by = target.y;
+        if (bx >= -15 && bx <= 495) {
+          const glow = 0.75 + Math.sin(t / 9) * 0.2;
+          draw(-2, bx, by - 3, 32, 3, 1, 0x62ffff, 0, glow);
+          draw(-2, bx, by - 14, 3, 22, 1, 0x62ffff, 0, glow);
+          draw(-2, bx, by - 26, 13, 13, 1, 0x172d40, 0, 1, 0.5);
+          label(String(g.routeIndex + 1), bx, by - 26, 7, 0x89ffff);
+          label("▼", bx, by - 42 + 3 * Math.sin(t / 12), 10, 0x89ffff);
+        }
+        const arrow = bx < 90 ? "◀ " : "";
+        label(
+          arrow + target.label.toUpperCase() + (bx > 388 ? " ▶" : ""),
+          240,
+          42,
+          6,
+          0x89ffff,
+        );
+        label(
+          String(g.routeIndex + 1) + "/" + String(g.route.length),
+          240,
+          51,
+          6,
+          0xffffff,
+        );
+      }
       for (const o of g.items)
         if (o.k >= 0 && o.x > c - 50 && o.x < c + 540) {
           if (o.k === 60) {
