@@ -11,7 +11,12 @@ import {
 } from "./ai";
 import { clamp, player, integrate, type Player } from "./physics";
 import { course, floorAt, type Ledge } from "./routes";
-import { createEncounters, tickEncounter, activeEncounter, type Encounter } from "./encounters";
+import {
+  createEncounters,
+  tickEncounter,
+  activeEncounter,
+  type Encounter,
+} from "./encounters";
 const pellet = () => ({
   x: 0,
   y: 0,
@@ -38,7 +43,9 @@ export class Game {
   maxY = 212;
   ground: Ledge[] = [];
   encounters: Encounter[] = [];
-  floor(x: number) { return this.ground.length ? floorAt(this.ground, x) : 212; }
+  floor(x: number) {
+    return this.ground.length ? floorAt(this.ground, x) : 212;
+  }
   score = 0;
   combo = 0;
   chain = 0;
@@ -72,7 +79,7 @@ export class Game {
         ? survivalProgress(this.wave)
         : campaignProgress(this.index),
     );
-    e.y += this.floor(x)-212;
+    e.y += this.floor(x) - 212;
     return e;
   }
   constructor(
@@ -121,9 +128,10 @@ export class Game {
       this.next();
       return;
     }
-    const [garage, trap, secret, rescue] = this.level.events;
+    const [garage, , secret, rescue] = this.level.events;
     this.rideEnd = 260 + garage * 160 + 1050 + (i % 3) * 160;
-    this.ambush = trap * 160 + 260;
+    this.ambush = 0; // Campaign reinforcements now come from the enclosed waves.
+    this.flank = Infinity;
     this.items.push(
       { x: secret * 160 + 310, y: 212, k: 60 },
       { x: rescue * 160 + 230, y: 152, k: 14 },
@@ -180,26 +188,46 @@ export class Game {
     this.platforms = layout.ledges;
     // Keep the existing scenery, secret caches, supplies and regional roster.
     // Arena enemies are generated in waves, not duplicated in the initial line.
-    this.enemies = this.enemies.filter(e => !this.encounters.some(r => e.x >= r.x - 25 && e.x <= r.end + 25));
-    this.enemies.forEach(e => { e.y = this.floor(e.x) - (e.air ? 92 : 0); });
+    const walls = this.ground.filter(
+      (b, j) => j > 0 && Math.abs(b.y - this.ground[j - 1].y) > 80,
+    );
+    this.enemies = this.enemies.filter(
+      (e) =>
+        !this.encounters.some((r) => e.x >= r.x - 25 && e.x <= r.end + 25) &&
+        !walls.some((w) => Math.abs(e.x - w.x) < 100),
+    );
+    // Steep climb and descent landings are traversal spaces, not cramped
+    // combat arenas. The larger mandatory encounters supply the challenge.
+    this.enemies.forEach((e) => {
+      e.y = this.floor(e.x) - (e.air ? 92 : 0);
+    });
+    this.items = this.items.filter(
+      (o) => o.k !== 15 || !walls.some((w) => Math.abs(o.x - w.x) < 105),
+    );
     for (const o of this.items) {
       const f = this.floor(o.x);
-      const support = this.platforms.filter(b => o.x >= b.x + 8 && o.x <= b.x + b.w - 8 && b.y < f)
-        .sort((a,b) => b.y-a.y)[0];
+      const support = this.platforms
+        .filter((b) => o.x >= b.x + 8 && o.x <= b.x + b.w - 8 && b.y < f)
+        .sort((a, b) => b.y - a.y)[0];
       o.y = o.y < 212 && support ? support.y : f;
     }
     // Crates remain optional breakables rather than impassable barriers at
     // the foot of a cliff; the mandatory challenge is the terrain itself.
     for (const room of this.encounters) {
-      this.items = this.items.filter(o => !(o.x > room.x && o.x < room.end && o.k === 15));
-      this.items.push({ x: room.x + 48, y: room.floor, k: 28 });
-      this.items.push({ x: room.x + 85, y: room.floor, k: drop((i+2)%4) });
-    }
-    if (this.level.final)
-      this.items.push(
-        { x: length - 610, y: 212, k: 28 },
-        { x: length - 570, y: 212, k: drop(3) },
+      this.items = this.items.filter(
+        (o) => !(o.x > room.x && o.x < room.end && o.k === 15),
       );
+      this.items.push({ x: room.x + 48, y: room.floor, k: 28 });
+      this.items.push({ x: room.x + 85, y: room.floor, k: drop((i + 2) % 4) });
+      this.items.push({
+        x: room.end + 35,
+        y: this.floor(room.end + 35),
+        k: 28,
+      });
+    }
+    this.items.push({ x: length - 610, y: 212, k: 28 });
+    if (this.level.final)
+      this.items.push({ x: length - 570, y: 212, k: drop(3) });
     const guardian = this.level.final
       ? this.makeEnemy(16 + zone, length - 125, false, true)
       : this.makeEnemy(
@@ -224,6 +252,7 @@ export class Game {
       y: guardian.air ? arenaY : 212,
       k: drop(zone === 0 ? 0 : 3),
     });
+    if (guardian.air) this.items.push({ x: length - 265, y: 212, k: 28 });
     if (this.level.final && zone >= 8) {
       // The final three bosses are longer encounters, so their arenas offer
       // an extra recoverable cache rather than an arbitrary health cap.
@@ -327,7 +356,12 @@ export class Game {
     if (--p.hp <= 0 && --p.lives > 0) {
       p.hp = 6;
       const arena = activeEncounter(this.encounters);
-      p.x = arena ? clamp(Math.max(arena.x+35, this.cam+35), arena.x+15, arena.end-20)
+      p.x = arena
+        ? clamp(
+            Math.max(arena.x + 35, this.cam + 35),
+            arena.x + 15,
+            arena.end - 20,
+          )
         : Math.max(50, this.save);
       p.y = this.floor(p.x);
       p.shield = 130;
@@ -342,9 +376,16 @@ export class Game {
     const dx = Number(!!right) - Number(!!left);
     if (jump && !p.jumping && !p.dy && p.ride !== 3) this.sound(3);
     const arena = activeEncounter(this.encounters);
-    integrate(p, a, this.cam, this.platforms, this.ground, this.minY,
-      arena ? Math.max(this.cam+12,arena.x+15) : this.cam+12,
-      arena ? Math.min(this.cam+468,arena.end-15) : this.cam+468);
+    integrate(
+      p,
+      a,
+      this.cam,
+      this.platforms,
+      this.ground,
+      this.minY,
+      arena ? Math.max(this.cam + 12, arena.x + 15) : this.cam + 12,
+      arena ? Math.min(this.cam + 468, arena.end - 15) : this.cam + 468,
+    );
     for (const o of this.items)
       if (o.k === 15 && Math.abs(p.y - o.y) < 28 && Math.abs(p.x - o.x) < 24) {
         if (p.ride >= 0) {
@@ -415,15 +456,19 @@ export class Game {
       end = this.survival ? 480 : this.level.length;
     tickEncounter(this, live);
     const arena = activeEncounter(this.encounters);
-    const focus = arena ? (arena.x+arena.end)/2-240 : lead-180;
+    const focus = arena ? (arena.x + arena.end) / 2 - 240 : lead - 180;
     this.cam = clamp(focus, 0, end - 480);
     if (!this.survival) {
-      const front = live.reduce((a,b) => a.x>b.x ? a:b);
-      const low = Math.max(...live.map(p => p.y));
-      const high = Math.min(...live.map(p => p.y));
-      const y = arena ? arena.floor-195 : low-high<150 ? (low+high)/2 - 170 : front.y-170;
-      const goal = clamp(y, this.minY-25,this.maxY-185);
-      this.camY += (goal-this.camY)*0.20;
+      const front = live.reduce((a, b) => (a.x > b.x ? a : b));
+      const low = Math.max(...live.map((p) => p.y));
+      const high = Math.min(...live.map((p) => p.y));
+      const y = arena
+        ? arena.floor - 195
+        : low - high < 150
+          ? (low + high) / 2 - 170
+          : front.y - 170;
+      const goal = clamp(y, this.minY - 25, this.maxY - 185);
+      this.camY += (goal - this.camY) * 0.2;
     }
     live.forEach((p) => (p.x = Math.max(this.cam + 12, p.x)));
     if (!this.survival && !arena && lead >= this.flank && lead < end - 600) {
@@ -464,10 +509,12 @@ export class Game {
     }
     if (
       !this.survival &&
-      lead > this.save + 1350 &&
+      lead >= end - 610 &&
+      this.save < end - 610 &&
+      this.encounters.every((room) => room.complete) &&
       !arena
     ) {
-      this.save = lead;
+      this.save = end - 610;
       this.say("PUNTO DE CONTROL");
     }
     if (
@@ -496,17 +543,21 @@ export class Game {
         continue;
       }
       if (e.x > this.cam + 520 || e.x < this.cam - 60) continue;
-      if (arena && e.encounterId < 0 && (e.x < arena.x || e.x > arena.end)) continue;
+      if (arena && e.encounterId < 0 && (e.x < arena.x || e.x > arena.end))
+        continue;
       // Refuerzos llegan desde arriba, visibles y vulnerables al aterrizar.
       if (e.dropping && !this.survival) {
-        const landing = this.floor(e.x)-(e.air ? 85:0);
-        e.y = Math.min(landing, e.y + 3 + Math.min(e.time++, 22)*0.18);
-        if (e.y >= landing) { e.dropping = false; e.time = 0; }
+        const landing = this.floor(e.x) - (e.air ? 85 : 0);
+        e.y = Math.min(landing, e.y + 3 + Math.min(e.time++, 22) * 0.18);
+        if (e.y >= landing) {
+          e.dropping = false;
+          e.time = 0;
+        }
         e.state = "walk";
         continue;
       }
       const oldX = e.x;
-      const offset = this.floor(e.x)-212;
+      const offset = this.floor(e.x) - 212;
       e.y -= offset;
       const target = live.reduce((p, q) =>
         Math.abs(p.x - e.x) < Math.abs(q.x - e.x) ? p : q,
@@ -533,11 +584,15 @@ export class Game {
           ),
       );
       e.state = state;
-      if (!this.survival && !e.boss && Math.abs(this.floor(e.x)-this.floor(oldX))>35)
-        e.x=oldX;
+      if (
+        !this.survival &&
+        !e.boss &&
+        Math.abs(this.floor(e.x) - this.floor(oldX)) > 35
+      )
+        e.x = oldX;
       if (arena && e.encounterId >= 0)
-        e.x=clamp(e.x,arena.x+18,arena.end-18);
-      e.y += this.floor(e.x)-212;
+        e.x = clamp(e.x, arena.x + 18, arena.end - 18);
+      e.y += this.floor(e.x) - 212;
       if (!this.survival && e.elite && e.x > end - 340)
         e.x = Math.max(end - 150, e.x);
       if (e.boss || this.survival)
@@ -569,9 +624,9 @@ export class Game {
         s.life = 0;
         continue;
       }
-      if (s.y >= this.floor(s.x)+2) {
+      if (s.y >= this.floor(s.x) + 2) {
         if (s.bounces > 0) {
-          s.y = this.floor(s.x)-3;
+          s.y = this.floor(s.x) - 3;
           s.vy = -2.65;
           s.bounces--;
         } else s.life = 0;
@@ -645,7 +700,7 @@ export class Game {
       if (!--this.rest) this.next();
     } else if (
       !this.survival &&
-      this.encounters.every(room => room.complete) &&
+      this.encounters.every((room) => room.complete) &&
       lead > end - 36 &&
       !this.enemies.some((e) => e.boss || (e.x > end - 160 && e.elite))
     )

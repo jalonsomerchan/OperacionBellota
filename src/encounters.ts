@@ -74,14 +74,32 @@ export function tickEncounter(g: EncounterGame, live: Player[]) {
     arena = next;
     arena.active = true;
     arena.delay = 30;
-    g.items.push({ x: arena.x + 56, y: arena.floor, k: 28 });
+    if (!g.items.some((o) => o.k === 28 && Math.abs(o.x - next.x - 56) <= 24))
+      g.items.push({ x: arena.x + 56, y: arena.floor, k: 28 });
     g.say("¡EMBOSCADA! ELIMINA A LOS ENEMIGOS");
   }
   const id = g.encounters.indexOf(arena);
   for (const p of live) {
     // Co-op: both living players remain inside once the combat starts.
-    p.x = Math.min(arena.end - 15, Math.max(arena.x + 15, p.x));
+    const x = Math.min(arena.end - 15, Math.max(arena.x + 15, p.x));
+    if (p.x !== x) {
+      p.x = x;
+      if (p.y > arena.floor || p.y < arena.floor - 120) {
+        p.y = arena.floor;
+        p.dy = 0;
+      }
+    }
   }
+  for (const e of g.enemies)
+    if (
+      e.encounterId < 0 &&
+      e.hp > 0 &&
+      !e.boss &&
+      !e.mini &&
+      e.x >= arena.x &&
+      e.x <= arena.end
+    )
+      e.encounterId = id;
   if (g.enemies.some((e) => e.encounterId === id && e.hp > 0)) return;
   if (arena.next === arena.waves.length) {
     arena.complete = true;

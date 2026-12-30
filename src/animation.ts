@@ -67,7 +67,9 @@ export function enemyPose(e: Enemy, floor = 212) {
       : strips[row][frame];
   const scale = e.elite ? 1.25 : 1;
   const age = e.dead ? 22 - e.dead : 0;
-  const drop = e.dead ? Math.min(Math.max(0,floor - e.y), age * age * 0.45) : 0;
+  const drop = e.dead
+    ? Math.min(Math.max(0, floor - e.y), age * age * 0.45)
+    : 0;
   const enter = e.boss && !e.dead ? Math.min(1, e.time / 30) : 1;
   const bob =
     !e.dead && !e.air && e.state === "idle" && Math.sin(e.time * 0.09) > 0.5

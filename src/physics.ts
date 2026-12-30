@@ -67,11 +67,15 @@ export function integrate(
   const prev = p.y;
   // A higher terrain face is solid: the hero must jump onto it, not
   // merely walk through the wall. He may walk off a ledge and fall.
-  const floor = (x: number) => ground.length ? floorAt(ground, x) : 212;
+  const floor = (x: number) => (ground.length ? floorAt(ground, x) : 212);
   if (ground.length && p.y > floor(p.x) + 1) p.x = initialX;
   p.y += p.dy += 0.34;
   if (p.ride === 3) {
-    p.y = clamp(prev + pace * (down ? 2 : jump || up ? -2 : 0), ground.length ? minY : 62, floor(p.x));
+    p.y = clamp(
+      prev + pace * (down ? 2 : jump || up ? -2 : 0),
+      ground.length ? minY : 62,
+      floor(p.x),
+    );
     p.dy = 0;
   } else {
     if (p.y < minY) {
