@@ -21,6 +21,7 @@ import {
 } from "./animation";
 import { boosts, boostFor, duration, firstBoost } from "./boosts";
 import type { Game } from "./game";
+import { activeEncounter } from "./encounters";
 export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
   const app = new Application();
   // Mantén las coordenadas del mundo y adapta solo la densidad del lienzo.
@@ -130,7 +131,8 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
   const sprites: Sprite[] = [],
     texts: Text[] = [];
   let n = 0,
-    m = 0;
+    m = 0,
+    worldY = 0;
   function draw(
     i: number,
     x: number,
@@ -150,7 +152,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
     }
     s.texture = i === -1 ? bg : i === -2 ? Texture.WHITE : frames[i];
     s.anchor.set(0.5, anchorY);
-    s.position.set(Math.round(x), Math.round(y));
+    s.position.set(Math.round(x), Math.round(y - worldY));
     s.scale.set((w * d) / s.texture.width, h / s.texture.height);
     s.rotation = angle;
     s.tint = tint;
@@ -183,7 +185,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
     s.style.fontSize = size;
     s.style.fill = fill;
     s.anchor.set(center ? 0.5 : 0, 0.5);
-    s.position.set(x, y);
+    s.position.set(x, y - worldY);
     s.zIndex = 2000;
   }
   const terrain = scenery(g.level.zone, g.level.seed, frames);
@@ -203,6 +205,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
         resize();
       }
       n = m = 0;
+      worldY = 0;
       const t = g.tick,
         c = g.cam,
         offset = Math.floor(c * 0.22 + (g.level.seed % 10) * 193) % 800;
@@ -211,9 +214,9 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
         draw(
           -1,
           399 - offset + 800 * j,
-          225,
+          270 + Math.max(-24, Math.min(24, -g.camY * 0.06)),
           802,
-          240,
+          318,
           (Math.floor((c * 0.22 + (g.level.seed % 10) * 193) / 800) + j) % 2
             ? -1
             : 1,
@@ -234,13 +237,29 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
           const x = 60 + j * 248 - scroll;
           const v = (j + g.level.seed + 12) % 6;
           const size = 84 + v * 9;
-          draw(main, x, 215, size, size, v % 2 ? 1 : -1, 0xd1c4b8);
-          draw(small, x + 48 + v * 6, 215, 48 + v * 3, 48 + v * 3, 1, 0xc0ad9a);
+          draw(
+            main,
+            x,
+            g.floor(c + x) - g.camY + 3,
+            size,
+            size,
+            v % 2 ? 1 : -1,
+            0xd1c4b8,
+          );
+          draw(
+            small,
+            x + 48 + v * 6,
+            g.floor(c + x + 48 + v * 6) - g.camY + 3,
+            48 + v * 3,
+            48 + v * 3,
+            1,
+            0xc0ad9a,
+          );
           if (!low && v !== 2)
             draw(
               accents[zone],
               x + 151,
-              215,
+              g.floor(c + x + 151) - g.camY + 3,
               v % 2 ? 63 : 42,
               v % 2 ? 63 : 42,
               1,
@@ -274,23 +293,46 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             0.45,
           );
       const camera = Math.round(c);
-      for (let j = Math.floor(camera / 128); j * 128 < camera + 480; j++) {
-        draw(
-          terrain.tile(128, (j + g.level.seed) % 6, true),
-          j * 128 - camera + 64,
-          212,
-          128,
-          58,
-          1,
-          0xffffff,
-          0,
-          1,
-          0,
-        );
+      worldY = Math.round(g.camY);
+      // Continuous solid cliff faces; the top edge is exactly the collision
+      // surface. Draw clipped tile columns, only the visible rows.
+      const ground = g.ground.length
+        ? g.ground
+        : [{ x: Math.floor(camera / 128) * 128, y: 212, w: 640 }];
+      for (const b of ground) {
+        if (b.x + b.w < camera || b.x > camera + 480 || b.y - worldY > 270)
+          continue;
+        for (let x = b.x; x < b.x + b.w; x += 128) {
+          const w = Math.min(128, b.x + b.w - x);
+          if (x + w < camera || x > camera + 480) continue;
+          const variant = (((Math.floor(x / 128) + g.level.seed) % 6) + 6) % 6;
+          // Cache tile sizes, avoid stretching the walkable top detail.
+          const tex = terrain.tile(Math.max(32, w), variant, true);
+          const wallTex = terrain.tile(Math.max(32, w), variant, true, true);
+          const y = b.y;
+          if (y - worldY >= -58)
+            draw(tex, x - camera + w / 2, y, w, 58, 1, 0xffffff, 0, 1, 0);
+          // Texture rows underneath have no top edge (solid masonry).
+          const start = Math.max(0, Math.floor((worldY - y - 58) / 58));
+          for (let row = start; y + 58 + row * 58 - worldY < 270; row++)
+            draw(
+              wallTex,
+              x - camera + w / 2,
+              y + 58 + row * 58,
+              w,
+              58,
+              1,
+              0x9b8699,
+              0,
+              1,
+              0,
+            );
+        }
       }
       for (const b of g.platforms) {
         if (b.x + b.w < camera || b.x > camera + 480) continue;
-        const variant = (Math.floor(b.x / 37) + b.y + g.level.seed) % 6;
+        const variant =
+          (((Math.floor(b.x / 37) + b.y + g.level.seed) % 6) + 6) % 6;
         draw(
           terrain.tile(b.w, variant),
           b.x - camera + b.w / 2,
@@ -304,45 +346,29 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
           0,
         );
       }
-      const target = g.target;
-      if (target) {
-        const gate = target.gate - c;
-        if (gate >= -20 && gate <= 500) {
-          draw(-2, gate, 212, 7, 136, 1, 0x401b2f, 0, 0.94);
-          for (let lane = 0; lane < 5; lane++)
-            draw(-2, gate, 202 - 24 * lane, 25, 4, 1, 0xffb74b, 0, 0.9);
-          label("CERRADO", gate, 66, 6, 0xffa954);
+      const arena = activeEncounter(g.encounters);
+      if (arena) {
+        for (const edge of [arena.x, arena.end]) {
+          const x = edge - c;
+          draw(
+            -2,
+            x,
+            arena.floor,
+            7,
+            Math.max(260, arena.floor - worldY + 20),
+            1,
+            0x401b2f,
+            0,
+            0.94,
+          );
+          for (let y = arena.floor - 10; y > worldY - 15; y -= 25)
+            draw(-2, x, y, 23, 4, 1, 0xffb74b, 0, 0.9);
         }
-        const bx = target.x - c,
-          by = target.y;
-        if (bx >= -15 && bx <= 495) {
-          const glow = 0.75 + Math.sin(t / 9) * 0.2;
-          draw(-2, bx, by - 3, 32, 3, 1, 0x62ffff, 0, glow);
-          draw(-2, bx, by - 14, 3, 22, 1, 0x62ffff, 0, glow);
-          draw(-2, bx, by - 26, 13, 13, 1, 0x172d40, 0, 1, 0.5);
-          label(String(g.routeIndex + 1), bx, by - 26, 7, 0x89ffff);
-          label("▼", bx, by - 42 + 3 * Math.sin(t / 12), 10, 0x89ffff);
-        }
-        const arrow = bx < 90 ? "◀ " : "";
-        label(
-          arrow + target.label.toUpperCase() + (bx > 388 ? " ▶" : ""),
-          240,
-          42,
-          6,
-          0x89ffff,
-        );
-        label(
-          String(g.routeIndex + 1) + "/" + String(g.route.length),
-          240,
-          51,
-          6,
-          0xffffff,
-        );
       }
       for (const o of g.items)
         if (o.k >= 0 && o.x > c - 50 && o.x < c + 540) {
           if (o.k === 60) {
-            label("?", o.x - c, 205, 8);
+            label("?", o.x - c, o.y - 7, 8);
             continue;
           }
           if (boostFor(o.k)) {
@@ -364,8 +390,9 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
         }
       for (const e of g.enemies) {
         const x = e.x - c;
-        if (x < -70 || x > 550) continue;
-        const pose = enemyPose(e);
+        if (x < -70 || x > 550 || e.y - worldY > 420 || e.y - worldY < -100)
+          continue;
+        const pose = enemyPose(e, g.floor(e.x));
         if (e.dropping && !e.dead)
           draw(gunnerAtlas + gunners.length * 7, x, e.y - 30, 44, 40);
         draw(
@@ -385,7 +412,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
           0,
           pose.alpha,
         );
-        if (!e.dead && e.turn > 0) label("FASE 2", x, 52, 9);
+        if (!e.dead && e.turn > 0) label("FASE 2", x, e.y - 100, 9);
         else if (pose.warning)
           label(
             "!",
@@ -395,6 +422,8 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             0xff5322,
           );
         if (e.boss || e.mini) {
+          const yy = worldY;
+          worldY = 0;
           label(e.mini ? "MINIJEFE" : bosses[e.k - 16], 240, 243);
           const width = e.mini ? 124 : 200;
           const remaining = width * Math.max(0, e.hp / e.max);
@@ -409,6 +438,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             1,
             e.mini ? 0xffba39 : 0xff4132,
           );
+          worldY = yy;
         }
       }
       for (const s of g.shots) {
@@ -549,6 +579,7 @@ export async function renderer(host: HTMLElement, g: Game, reduced: boolean) {
             alpha,
           );
       }
+      worldY = 0;
       if (!low) {
         const local =
           g.level.zone >= 8

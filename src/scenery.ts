@@ -24,8 +24,8 @@ export function scenery(zone: number, seed: number, frames: Texture[]) {
     wood = "#93512e",
     gold = "#ffb951";
   const cache = new Map<string, number>();
-  function tile(width: number, variant: number, ground = false) {
-    const key = [width, variant, ground].join("/");
+  function tile(width: number, variant: number, ground = false, wall = false) {
+    const key = [width, variant, ground, wall].join("/");
     const old = cache.get(key);
     if (old !== undefined) return old;
     const canvas = document.createElement("canvas");
@@ -65,7 +65,7 @@ export function scenery(zone: number, seed: number, frames: Texture[]) {
           x += w;
         }
       }
-      if (kind === 0) {
+      if (!wall && kind === 0) {
         // Hueco abovedado con reja de hierro.
         const x = 24 + rand(width - 48);
         for (let j = 0; j < 5; j++) {
@@ -79,7 +79,7 @@ export function scenery(zone: number, seed: number, frames: Texture[]) {
           box(x + j, 20, 1, 24, stone);
         }
         box(x - 14, 28, 28, 2, stone);
-      } else if (kind === 1) {
+      } else if (!wall && kind === 1) {
         for (const x of [9, width - 25]) {
           box(x, 5, 16, 50, ink);
           for (let y = 6; y < 52; y += 12) block(x + 1, y, 15, 12);
@@ -89,8 +89,10 @@ export function scenery(zone: number, seed: number, frames: Texture[]) {
       const fade = ctx.createLinearGradient(0, 6, 0, 55);
       fade.addColorStop(0, "#17112733");
       fade.addColorStop(1, "#100e23fc");
-      ctx.fillStyle = fade;
-      ctx.fillRect(0, 5, width, 53);
+      if (!wall) {
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 5, width, 53);
+      }
     } else {
       const timber = kind === 1;
       const metal = kind === 2 && !wild;
@@ -131,18 +133,20 @@ export function scenery(zone: number, seed: number, frames: Texture[]) {
         }
       }
     }
-    box(0, 0, width, 1, ink);
-    box(0, 1, width, 2, edge);
-    box(0, 3, width, 1, wild ? leaf : light);
-    for (let x = 3; x < width; x += 7 + rand(12)) {
-      box(x, 2, 1, 2, shade);
-      if (wild || (ground && kind === 2)) {
-        const len = rand(ground ? 22 : 8);
-        for (let j = 0; j < len; j += 3) {
-          const dx = x + (j % 2 ? 1 : -1);
-          box(dx, 4 + j, 4, 4, shade);
-          box(dx, 4 + j, 3, 2, leaf);
-          box(dx, 4 + j, 1, 1, edge);
+    if (!wall) {
+      box(0, 0, width, 1, ink);
+      box(0, 1, width, 2, edge);
+      box(0, 3, width, 1, wild ? leaf : light);
+      for (let x = 3; x < width; x += 7 + rand(12)) {
+        box(x, 2, 1, 2, shade);
+        if (wild || (ground && kind === 2)) {
+          const len = rand(ground ? 22 : 8);
+          for (let j = 0; j < len; j += 3) {
+            const dx = x + (j % 2 ? 1 : -1);
+            box(dx, 4 + j, 4, 4, shade);
+            box(dx, 4 + j, 3, 2, leaf);
+            box(dx, 4 + j, 1, 1, edge);
+          }
         }
       }
     }

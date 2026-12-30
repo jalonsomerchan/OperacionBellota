@@ -7,9 +7,17 @@ for (const hero of [0, 1])
   for (const [i, l] of levels.entries())
     it(l.name + " J" + hero, () => {
       const g = new Game(i, hero, false, false, 1);
-      // Objective traversal has a separate full campaign test suite.
-      g.route = [];
+      // Guardian encounter specifically: real final arena physics and AI.
+      // Terrain and mandatory waves have separate full-campaign tests.
+      g.encounters.forEach((a) => (a.complete = true));
       const guard = g.enemies.find((e) => e.boss || e.mini)!;
+      g.players[0].x = g.level.length - 610;
+      g.players[0].y = 212;
+      g.cam = g.players[0].x - 180;
+      g.save = g.players[0].x;
+      g.flank = Infinity;
+      g.ambush = 0;
+      g.enemies = g.enemies.filter((e) => e.x > g.level.length - 660);
       let combatTicks = 0;
       for (let t = 0; t < 12000 && !g.result; t++) {
         if (guard.time === 0 && guard.hp !== guard.max)
@@ -47,7 +55,7 @@ for (const hero of [0, 1])
           (e) =>
             (e.boss || (e.elite && e.x > g.level.length - 155)) &&
             e.hp > 0 &&
-            e.x - p.x < 130,
+            e.x - p.x < (e.air ? 95 : 130),
         );
         const left = healing
           ? healing.x < p.x - 2
