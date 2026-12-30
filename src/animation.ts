@@ -43,7 +43,7 @@ const gunnerShift = [
  [3,2,3,8,1,0], [4,3,5,7,2,0], [2,2,3,6,1,0],
  [1,1,0,5,0,0], [2,2,3,6,0,0],
 ];
-export function enemyPose(e: Enemy) {
+export function enemyPose(e: Enemy, floor = 212) {
   const gunner = e.k >= firstGunner;
   const expanded = e.k >= newBoss;
   const row = expanded ? regionalRow(e.k) : e.boss ? e.k - 2 : e.k;
@@ -67,7 +67,7 @@ export function enemyPose(e: Enemy) {
       : strips[row][frame];
   const scale = e.elite ? 1.25 : 1;
   const age = e.dead ? 22 - e.dead : 0;
-  const drop = e.dead ? Math.min(212 - e.y, age * age * 0.45) : 0;
+  const drop = e.dead ? Math.min(Math.max(0,floor - e.y), age * age * 0.45) : 0;
   const enter = e.boss && !e.dead ? Math.min(1, e.time / 30) : 1;
   const bob =
     !e.dead && !e.air && e.state === "idle" && Math.sin(e.time * 0.09) > 0.5

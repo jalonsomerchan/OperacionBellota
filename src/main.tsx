@@ -434,8 +434,8 @@ export function App() {
                 </p>
                 <small>
                   Mover y apuntar · Saltar · Pulsar fuego cada vez · Pulso. El
-                  rayo permite fuego continuo. Sigue las balizas azules para
-                  abrir las puertas; abajo permite descender.
+                  rayo permite fuego continuo. Salta por las cornisas y desniveles;
+                  elimina a todos los enemigos de las emboscadas para continuar.
                 </small>
               </>
             )}

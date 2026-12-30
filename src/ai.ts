@@ -48,6 +48,7 @@ export function enemy(
     mini,
     time: 0,
     dropping: false,
+    encounterId: -1,
     delay: (Math.abs(Math.round(x * 7)) % 34) + 33,
     hit: 0,
     dir: -1,

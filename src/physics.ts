@@ -1,4 +1,5 @@
 import { boosts, timers } from "./boosts";
+import { floorAt, type Ledge } from "./routes";
 export const clamp = (v: number, l: number, h: number) =>
   Math.max(l, Math.min(v, h));
 export function player(id: number) {
@@ -33,7 +34,11 @@ export function integrate(
   p: Player,
   inputs: boolean[],
   camera: number,
-  platforms: { x: number; y: number; w: number }[],
+  platforms: Ledge[],
+  ground: Ledge[] = [],
+  minY = 76,
+  minX = camera + 12,
+  maxX = camera + 468,
 ) {
   const [left, right, up, down, jump] = inputs;
   const dx = Number(!!right) - Number(!!left);
@@ -52,24 +57,29 @@ export function integrate(
   const initialX = p.x;
   p.x = clamp(
     p.x + dx * pace * (p.duck ? 0.8 : p.ride === 2 ? 3.7 : 2.1),
-    camera + 12,
-    camera + 468,
+    minX,
+    maxX,
   );
   if (jump && !p.jumping && !p.dy) {
     p.dy = p.boost.jump ? -9.25 : -7.65;
   }
   p.jumping = !!jump;
   const prev = p.y;
+  // A higher terrain face is solid: the hero must jump onto it, not
+  // merely walk through the wall. He may walk off a ledge and fall.
+  const floor = (x: number) => ground.length ? floorAt(ground, x) : 212;
+  if (ground.length && p.y > floor(p.x) + 1) p.x = initialX;
   p.y += p.dy += 0.34;
   if (p.ride === 3) {
-    p.y = clamp(prev + pace * (down ? 2 : jump || up ? -2 : 0), 62, 212);
+    p.y = clamp(prev + pace * (down ? 2 : jump || up ? -2 : 0), ground.length ? minY : 62, floor(p.x));
     p.dy = 0;
   } else {
-    if (p.y < 76) {
-      p.y = 76;
+    if (p.y < minY) {
+      p.y = minY;
       p.dy = Math.max(0.01, p.dy);
     }
     let landed = false;
+    let landing = floor(p.x);
     for (const b of platforms)
       if (
         p.x > b.x - 6 &&
@@ -78,12 +88,12 @@ export function integrate(
         p.y >= b.y &&
         !down
       ) {
-        p.y = b.y;
+        landing = Math.min(landing, b.y);
         landed = true;
       }
-    if (p.y >= 212 || landed) {
+    if (p.y >= landing || landed) {
       if (p.dy > 2) p.land = 6;
-      p.y = Math.min(212, p.y);
+      p.y = landing;
       p.dy = 0;
     }
   }

@@ -1,259 +1,207 @@
-/** Authored room-sized courses. Each ledge is shared by the collision and renderer.
- * The ground remains an escape route, but the operation's objectives require
- * climbing, returning and descending. This makes all missions playable without
- * needing a particular vehicle or temporary power-up. */
+/** World-space terrain. Ground spans are half-open [x,x+w), with solid earth
+ * below y; ledges are one-way platforms, used by the same physics and renderer.
+ * Every arena is bounded by traversable climbs and drops, not visual beacons. */
 export type Ledge = { x: number; y: number; w: number };
 export type RoutePoint = { x: number; y: number };
-export type RouteStop = RoutePoint & {
-  label: string;
-  gate: number;
-  section: number;
+export type TerrainSection = { x: number; end: number; y: number };
+export type TerrainCourse = {
+  ground: Ledge[];
+  ledges: Ledge[];
+  sections: TerrainSection[];
+  minY: number;
+  maxY: number;
+  /** Traversal landmarks for testing; not gameplay objectives. */
+  path: RoutePoint[];
 };
-type Template = {
-  name: string;
-  ledges: readonly (readonly [number, number, number])[];
-  stops: readonly (readonly [number, number])[];
-};
-const rooms = [
-  {
-    name: "Escalinata",
-    ledges: [
-      [32, 158, 105],
-      [104, 104, 115],
-      [217, 152, 95],
-      [304, 178, 78],
-    ],
-    stops: [
-      [160, 104],
-      [264, 152],
-      [385, 212],
-    ],
-  },
-  {
-    name: "Retorno",
-    ledges: [
-      [194, 158, 118],
-      [115, 108, 115],
-      [35, 152, 102],
-      [296, 166, 96],
-    ],
-    stops: [
-      [250, 158],
-      [165, 108],
-      [395, 212],
-    ],
-  },
-  {
-    name: "Puente",
-    ledges: [
-      [26, 166, 104],
-      [108, 116, 112],
-      [205, 116, 112],
-      [298, 164, 92],
-    ],
-    stops: [
-      [164, 116],
-      [260, 116],
-      [395, 212],
-    ],
-  },
-  {
-    name: "Atajo alto",
-    ledges: [
-      [75, 154, 124],
-      [150, 98, 118],
-      [262, 154, 103],
-    ],
-    stops: [
-      [204, 98],
-      [110, 154],
-      [385, 212],
-    ],
-  },
-  {
-    name: "Foso",
-    ledges: [
-      [22, 154, 120],
-      [103, 100, 95],
-      [285, 155, 113],
-      [232, 106, 100],
-    ],
-    stops: [
-      [150, 100],
-      [252, 212],
-      [281, 106],
-    ],
-  },
-  {
-    name: "Bancales",
-    ledges: [
-      [28, 180, 90],
-      [105, 150, 86],
-      [179, 120, 105],
-      [270, 92, 104],
-    ],
-    stops: [
-      [218, 120],
-      [320, 92],
-      [390, 212],
-    ],
-  },
-  {
-    name: "Doble torre",
-    ledges: [
-      [24, 155, 110],
-      [75, 100, 117],
-      [230, 156, 107],
-      [286, 100, 107],
-    ],
-    stops: [
-      [130, 100],
-      [194, 212],
-      [340, 100],
-    ],
-  },
-  {
-    name: "Vuelta de cornisa",
-    ledges: [
-      [230, 165, 118],
-      [155, 110, 110],
-      [76, 154, 116],
-      [305, 105, 82],
-    ],
-    stops: [
-      [289, 165],
-      [205, 110],
-      [124, 154],
-      [390, 212],
-    ],
-  },
-  {
-    name: "Acueducto",
-    ledges: [
-      [34, 164, 90],
-      [105, 111, 118],
-      [213, 111, 104],
-      [296, 168, 91],
-    ],
-    stops: [
-      [140, 111],
-      [258, 111],
-      [346, 168],
-    ],
-  },
-  {
-    name: "Mirador",
-    ledges: [
-      [72, 163, 148],
-      [138, 107, 148],
-      [260, 156, 98],
-    ],
-    stops: [
-      [211, 107],
-      [305, 156],
-      [100, 212],
-    ],
-  },
-  {
-    name: "Galerías",
-    ledges: [
-      [24, 168, 120],
-      [112, 122, 98],
-      [196, 168, 119],
-      [284, 121, 112],
-    ],
-    stops: [
-      [155, 122],
-      [257, 168],
-      [341, 121],
-    ],
-  },
-  {
-    name: "Azoteas",
-    ledges: [
-      [25, 155, 106],
-      [100, 99, 120],
-      [212, 149, 97],
-      [292, 105, 102],
-    ],
-    stops: [
-      [156, 99],
-      [263, 149],
-      [344, 105],
-      [399, 212],
-    ],
-  },
-] as const satisfies readonly Template[];
-// Local objectives are not additional button prompts: walking/jumping through
-// their beacons activates them. Names reflect each region.
-const jobs = [
-  ["Vigila el adarve", "Rescata al vecino", "Abre el portón"],
-  ["Revisa las ruinas", "Libera al guardia", "Cruza el arco"],
-  ["Localiza el nido", "Reconoce la senda", "Alcanza el vado"],
-  ["Recupera el capacho", "Revisa el bancal", "Cruza la garganta"],
-  ["Revisa el mirador", "Rescata al vecino", "Abre el paso"],
-  ["Inspecciona la torre", "Reúne al vigía", "Abre el portón"],
-  ["Vigila el baluarte", "Rescata al vecino", "Asegura el puente"],
-  ["Revisa el silo", "Localiza la patrulla", "Abre la cañada"],
-  ["Reconoce la ladera", "Revisa la colmena", "Asegura el sendero"],
-  ["Revisa el campanario", "Localiza al relojero", "Abre el arco"],
-  ["Inspecciona la presa", "Reúne la patrulla", "Asegura el embarcadero"],
+
+// Authored contour families: ridge, gorge, switchback, plateau, terraces,
+// mountain pass, quarry, double saddle. Each mission varies its height and
+// proportions while preserving substantial vertical travel in both directions.
+const contours = [
+  [-370, 365, -195],
+  [370, -390, 160],
+  [-420, -90, 365],
+  [390, 120, -370],
+  [-160, 410, -380],
+  [150, -355, 410],
+  [-385, 375, 130],
+  [370, -405, -160],
+  [405, -130, -370],
+  [-360, 185, 415],
+  [120, -385, 370],
+  [-170, -375, 405],
 ] as const;
-const order = [
-  [0, 5, 3, 7, 10, 1, 6, 9, 2, 11],
-  [2, 6, 8, 4, 0, 10, 7, 1, 5, 9],
-  [4, 9, 0, 6, 7, 5, 2, 11, 1, 3],
-  [5, 4, 1, 9, 2, 11, 8, 3, 6, 7],
-  [0, 8, 4, 7, 1, 5, 9, 2, 3, 10],
-  [3, 0, 11, 1, 8, 7, 2, 9, 10, 6],
-  [8, 2, 6, 10, 1, 11, 7, 4, 0, 3],
-  [10, 1, 5, 4, 11, 7, 9, 6, 8, 0],
-  [4, 5, 7, 0, 9, 1, 11, 10, 6, 2],
-  [6, 11, 2, 3, 7, 8, 0, 5, 9, 1],
-  [2, 4, 8, 10, 6, 5, 0, 7, 11, 9],
-];
+const BASE = 212;
+const plateau = 148; // enough space for the mirrored switchback ledges
+const divide = (delta: number) =>
+  Math.max(1, Math.ceil(Math.abs(delta) / (delta < 0 ? 175 : 220)));
+
+/** Floor at a world x. Binary search because mission spans are sorted. */
+export function floorAt(ground: readonly Ledge[], x: number): number {
+  if (!ground.length) return BASE;
+  let lo = 0,
+    hi = ground.length - 1;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi + 1) / 2);
+    if (ground[mid].x <= x) lo = mid;
+    else hi = mid - 1;
+  }
+  return ground[lo].y;
+}
+
 export function course(
   index: number,
   length: number,
   vehicleSectionEnd: number,
-) {
+): TerrainCourse {
   const zone = Math.floor(index / 10),
     slot = index % 10;
-  // Three authored, differently arranged rooms per mission; exact placement
-  // varies with the mission seed and its length. Keep the final arena clear.
-  const key = order[zone][slot];
-  const variants = [
-    key,
-    (key + 1 + zone) % rooms.length,
-    (key + 2 + slot) % rooms.length,
-  ];
-  const stops: RouteStop[] = [],
-    ledges: Ledge[] = [];
-  const sections: { x: number; end: number; name: string }[] = [];
-  const first = Math.max(510, Math.floor(length * 0.14));
-  const last = length - 1180;
-  variants.forEach((v, section) => {
-    // Rooms do not overlap one another and leave the vehicle pickup/route
-    // intact: flying vehicles may use their normal flight to activate beacons.
-    let x = Math.round(first + ((last - first) * section) / 2);
-    // small authored variation plus the actual vehicle end avoids placing
-    // two identical profiles at identical coordinates across missions
-    x += ((slot % 3) - 1) * 28 + zone * 5 + slot * 2;
-    if (section === 1 && Math.abs(vehicleSectionEnd - x - 220) < 70) x -= 80;
-    const template = rooms[v];
-    const gate = x + 445;
-    sections.push({ x: x - 10, end: gate + 12, name: template.name });
-    const mirror = (zone + slot + section) % 3 === 0;
-    for (const [left, y, w] of template.ledges)
-      ledges.push({ x: x + (mirror ? 420 - left - w : left), y, w });
-    for (const [n, [dx, y]] of template.stops.entries())
-      stops.push({
-        x: x + (mirror ? 420 - dx : dx),
-        y,
-        gate,
-        section,
-        label: jobs[zone][n % 3],
-      });
+  const key = (slot * 5 + zone * 7) % contours.length;
+  const elevations = contours[key].map((h, i) => {
+    const variant = ((zone * 19 + slot * 13 + i * 31) % 37) - 18;
+    return BASE + h + variant;
   });
-  return { ledges, stops, sections };
+  const heights = [BASE, ...elevations, BASE];
+  const arenaWidths = Array.from(
+    { length: 3 },
+    (_, i) => 360 + ((zone * 17 + slot * 11 + i * 23) % 61),
+  );
+  const start = 280,
+    finish = 620;
+  const connectors = Array.from({ length: 4 }, (_, i) => {
+    const a = heights[i],
+      b = heights[i + 1],
+      steps = divide(b - a);
+    // Include a landing/start apron at each end, so no ladder intrudes into
+    // the combat section even when its first wall descends into the arena.
+    return Array.from({ length: steps + 1 }, (_, j) =>
+      Math.round(a + ((b - a) * j) / steps),
+    );
+  });
+  const count = connectors.reduce((n, c) => n + c.length, 0);
+  const space =
+    length - start - finish - arenaWidths.reduce((n, w) => n + w, 0);
+  // Allocate spare room to passages using a deterministic, varied weight.
+  const weights = connectors.flatMap((c, i) =>
+    c.map((_, j) => {
+      const phase =
+        (((vehicleSectionEnd + index * 149 + i * 83 + j * 41) % 101) + 101) %
+        101;
+      return 40 + phase;
+    }),
+  );
+  const minimum = Math.min(plateau, Math.floor(space / count));
+  const spare = Math.max(0, space - minimum * count);
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  const widths = weights.map(
+    (w) => minimum + Math.floor((spare * w) / totalWeight),
+  );
+  widths[widths.length - 1] += space - widths.reduce((a, b) => a + b, 0);
+
+  const ground: Ledge[] = [],
+    ledges: Ledge[] = [],
+    sections: TerrainSection[] = [],
+    path: RoutePoint[] = [];
+  let x = 0,
+    widthIndex = 0;
+  const add = (y: number, w: number) => {
+    const segment = { x, y, w };
+    ground.push(segment);
+    x += w;
+    return segment;
+  };
+  const point = (x: number, y: number) => path.push({ x, y });
+  add(BASE, start);
+  point(50, BASE);
+  // Place overlapping ledges on the lower side of every substantial wall.
+  // Near/far/near alternation is intentional: a tall climb cannot be beaten
+  // just by keeping right pressed; the player must jump and move back left.
+  const stairs = (
+    wall: number,
+    high: number,
+    low: number,
+    sign: -1 | 1,
+    available: number,
+  ) => {
+    const rise = low - high;
+    if (rise <= 60) return [];
+    const steps = Math.ceil(rise / 53),
+      chain: Ledge[] = [];
+    const reach = Math.min(137, available - 8);
+    const near = Math.min(93, reach),
+      far = reach;
+    for (let i = 1; i < steps; i++) {
+      const outside = i % 2 === 1 ? near : far;
+      const inside = i % 2 === 1 ? 8 : Math.min(49, outside - 35);
+      const left = sign < 0 ? wall - outside : wall + inside;
+      const b = {
+        x: left,
+        y: Math.round(low - (rise * i) / steps),
+        w: outside - inside,
+      };
+      ledges.push(b);
+      chain.push(b);
+    }
+    return chain;
+  };
+  const traverse = (previous: Ledge, next: Ledge) => {
+    const wall = next.x,
+      rise = previous.y - next.y;
+    if (rise > 0) {
+      const chain = stairs(wall, next.y, previous.y, -1, previous.w);
+      if (!chain.length) {
+        point(wall - 22, previous.y);
+        point(wall + 18, next.y);
+        return;
+      }
+      // Travel to ledge centre, then use overlap to align for next jump. The
+      // final horizontal jump reaches the solid top from the last ledge.
+      let b = chain[0];
+      const first = b.x + b.w - 15;
+      point(first, previous.y);
+      point(first, b.y);
+      for (const nextLedge of chain.slice(1)) {
+        const overlap =
+          (Math.max(b.x, nextLedge.x) +
+            Math.min(b.x + b.w, nextLedge.x + nextLedge.w)) /
+          2;
+        point(overlap, b.y);
+        point(overlap, nextLedge.y);
+        // Force a horizontal traverse of the alternating ledge before the
+        // subsequent jump; choosing the far edge gives clear turning space.
+        point(nextLedge.x + 13, nextLedge.y);
+        b = nextLedge;
+      }
+      point(b.x + b.w - 8, b.y);
+      point(wall + 15, next.y);
+    } else if (rise < 0) {
+      stairs(wall, previous.y, next.y, 1, next.w);
+      point(wall - 10, previous.y);
+      point(wall + Math.min(next.w - 12, 143), next.y);
+    } else point(wall + Math.min(next.w / 2, 80), next.y);
+  };
+  let previous = ground[0];
+  for (let i = 0; i < connectors.length; i++) {
+    for (const y of connectors[i]) {
+      const next = add(y, widths[widthIndex++]);
+      traverse(previous, next);
+      previous = next;
+    }
+    if (i < 3) {
+      const arena = add(heights[i + 1], arenaWidths[i]);
+      sections.push({ x: arena.x, end: arena.x + arena.w, y: arena.y });
+      point(arena.x + arena.w / 2, arena.y);
+      previous = arena;
+    }
+  }
+  add(BASE, length - x);
+  point(length - 50, BASE);
+  return {
+    ground,
+    ledges,
+    sections,
+    minY: Math.min(...heights, ...ledges.map((b) => b.y)),
+    maxY: Math.max(...heights),
+    path,
+  };
 }
