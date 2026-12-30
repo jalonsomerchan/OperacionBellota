@@ -35,7 +35,7 @@ Ambos protagonistas usan la Bellotera con munición ilimitada. Cada disparo requ
 
 ## Comprobaciones
 
-Ejecuta `npm run lint`, `npm test` y `npm run build`. Las pruebas de Vitest recorren físicamente el terreno de las 110 misiones mediante entradas simuladas y prueban por separado los guardianes y el combate de los dos personajes en dificultad normal. Cubren disparos, cooperativo básico, oleadas y límites de entidades. No miden la calidad artística, todas las posibles colisiones ni el rendimiento de la GPU.
+Ejecuta `npm run lint`, `npm test` y `npm run build`. Las pruebas de Vitest completan las 110 misiones de principio a fin con entradas simuladas y vidas/daño normales; además recorren físicamente el terreno, prueban las 330 arenas por separado y los guardianes de ambos personajes en dificultad normal. Cubren disparos, cooperativo básico, oleadas y límites de entidades. No miden la calidad artística, todas las posibles colisiones ni el rendimiento de la GPU.
 
 Con Chromium de Playwright instalado y preview activo, ejecuta `npm run smoke` en otra terminal. Para un puerto distinto usa por ejemplo `URL=http://localhost:4217 npm run smoke`. La prueba usa teclado, Gamepad API simulado, eventos táctiles, cambio de tamaño, almacenamiento y desconexión. La cifra de FPS mide callbacks del navegador durante una muestra breve. Queda por validar en dispositivos físicos, incluida la vibración.
 

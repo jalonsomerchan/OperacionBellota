@@ -29,6 +29,7 @@ try {
       const { course } = await import("/src/routes.ts");
       const original = Game.prototype.step;
       Game.prototype.step = function (inputs) {
+        if (window.freeze) return;
         original.call(this, inputs);
         if (!window.observed)
           window.observed = {
@@ -43,65 +44,63 @@ try {
     await page.waitForSelector("canvas");
     await page.waitForFunction(() => window.observed);
     const initial = await page.evaluate(() => window.observed.g.camY);
-    await page.evaluate(() => {
+    const driven = await page.evaluate(async (start) => {
+      const { read, defaults } = await import("/src/input.ts");
       let at = 0,
         keys = new Set();
+      const { g, path } = window.observed,
+        p = g.players[0];
+      // Accelerate the same browser keyboard input loop for the software
+      // renderer. No position, HP, enemy or camera overrides.
+      g.sound = () => {};
       function key(code, pressed) {
         if (pressed === keys.has(code)) return;
-        document.dispatchEvent(
+        window.dispatchEvent(
           new KeyboardEvent(pressed ? "keydown" : "keyup", {
             code,
             bubbles: true,
+            cancelable: true,
           }),
         );
         if (pressed) keys.add(code);
         else keys.delete(code);
       }
-      function drive() {
-        const { g, path } = window.observed,
-          p = g.players[0];
-        if (g.result || window.stop) return;
+      for (
+        let t = 0;
+        t < 6000 && !g.result && Math.abs(g.camY - start) <= 115;
+        t++
+      ) {
         while (
           at < path.length &&
-          Math.abs(path[at].x - p.x) < 7 &&
-          Math.abs(path[at].y - p.y) < 4 &&
+          Math.abs(path[at].x - p.x) < 3 &&
+          Math.abs(path[at].y - p.y) < 2 &&
           !p.dy
         )
           at++;
         const w = path[at];
-        if (!w) return;
+        if (!w) break;
         const dx = w.x - p.x;
-        key("KeyA", dx < -5);
-        key("KeyD", dx > 5);
+        key("KeyA", dx < -2);
+        key("KeyD", dx > 2);
         key("Space", w.y < p.y - 2 && !p.dy && !p.jumping);
         key("KeyS", w.y > p.y + 5 && !p.dy);
-        key("KeyJ", !keys.has("KeyJ"));
+        key("KeyJ", t % 2 === 0);
         key("KeyK", true);
-        requestAnimationFrame(drive);
+        g.step([read(defaults[0], 0, 0.38)]);
       }
-      drive();
-    });
-    try {
-      await page.waitForFunction(
-        (start) => Math.abs(window.observed.g.camY - start) > 115,
-        initial,
-        { timeout: 90000 },
-      );
-    } catch (err) {
-      console.error(
-        await page.evaluate(() => {
-          const g = window.observed.g;
-          return {
-            p: g.players[0],
-            camY: g.camY,
-            tick: g.tick,
-            result: g.result,
-          };
-        }),
-      );
-      await page.screenshot({ path: "/tmp/vertical-failure.png" });
-      throw err;
-    }
+      for (const code of [...keys]) key(code, false);
+      window.freeze = true; // freeze the naturally reached frame for capture
+      return {
+        x: p.x,
+        y: p.y,
+        camY: g.camY,
+        tick: g.tick,
+        result: g.result,
+        at,
+      };
+    }, initial);
+    assert.ok(Math.abs(driven.camY - initial) > 115, JSON.stringify(driven));
+    await page.waitForTimeout(350);
     const state = await page.evaluate(() => {
       window.stop = true;
       const g = window.observed.g;
